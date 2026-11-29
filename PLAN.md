@@ -22,7 +22,8 @@ Red once since, on 2026-11-02: ruff formats the Python blocks of Markdown files 
 ## 2. Tag `v0.1.0`
 
 Only after CI is green, since projects receive the tag, not `main`.
-Before it: the history rewrite of [UPSTREAM-DECISIONS](UPSTREAM-DECISIONS.md) D4, since an adopted project records the template version it came from, The template changes it asked for (type checking with ty, editor extensions) are in.
+Before it: the history rewrite of [UPSTREAM-DECISIONS](UPSTREAM-DECISIONS.md) D4, since an adopted project records the template version it came from; the audit of 2026-11-29 found nothing to rewrite.
+The template changes it asked for (type checking with ty, editor extensions) are in.
 Check that `copier copy <tools> .` without `--vcs-ref` renders it.
 
 ## 3. Adopt into one real existing project

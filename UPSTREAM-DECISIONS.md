@@ -19,12 +19,12 @@ One name; on a GitHub remote, the GitHub noreply address; no global address, so 
 Existing history in repositories only the owner uses is rewritten (`git filter-repo --mailmap`), not masked with a `.mailmap`.
 
 The existing commits predate this decision and carry an address it replaces.
-This repository is in the rewrite inventory, prepared but not yet run.
+This repository was in the rewrite inventory; the audit of 2026-11-29 found nothing left to rewrite.
 New commits already get the noreply address from the owner's configuration.
 
 Here:
 
-- [ ] Run the rewrite **before tagging v0.1.0** ([PLAN](PLAN.md) step 2). Projects record the template version they were rendered from in `.copier-answers.yml`, and an untagged reference is a commit hash a rewrite would invalidate. Rewriting before any project adopts the template costs nothing but a force-push.
+- [x] Run the rewrite **before tagging v0.1.0** — audited 2026-11-29: all 18 commits, as author and committer, already carry the noreply address, and no other address appears in messages or diffs, so no rewrite was needed ([PLAN](PLAN.md) step 2). Projects record the template version they were rendered from in `.copier-answers.yml`, and an untagged reference is a commit hash a rewrite would invalidate. Rewriting before any project adopts the template costs nothing but a force-push.
 
 ## D5. The `x86_64-darwin` horizon
 
