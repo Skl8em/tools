@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Run a Markdown linter's sentence rule against every case and compare with the
+# verdict in the file name: `accept-*` must raise no finding, `flag-*` must raise one.
+# A finding on an `accept` case is a false positive; none on a `flag` case is a miss.
+#
+# Usage: run.sh rumdl | markdownlint <path to sentence-per-line.js>
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+tool=${1:?usage: run.sh rumdl | markdownlint <path to sentence-per-line.js>}
+
+# Exit 0: no finding. Exit 1: findings. Anything else is a broken run, not a verdict.
+run() {
+  local code=0
+  "$@" >/dev/null 2>&1 || code=$?
+  case "$code" in 0) return 1 ;; 1) return 0 ;; *) echo "tool failed (exit $code): $*" >&2; exit 2 ;; esac
+}
+
+case "$tool" in
+rumdl)
+  # Pinned here; the version is part of the result.
+  flagged() { run uvx rumdl@0.3.9 check --config "$here/rumdl.toml" "$1"; }
+  ;;
+markdownlint)
+  rule=${2:?path to sentence-per-line.js (documentation-system, docsys/src/docsys/markdownlint/)}
+  [ -f "$rule" ] || { echo "no such rule file: $rule" >&2; exit 2; }
+  cfg=$(mktemp -d)/.markdownlint-cli2.jsonc
+  trap 'rm -rf "$(dirname "$cfg")"' EXIT
+  printf '{"customRules":["%s"],"config":{"default":false,"sentence-per-line":true}}\n' "$(cd "$(dirname "$rule")" && pwd)/$(basename "$rule")" >"$cfg"
+  flagged() { run markdownlint-cli2 --config "$cfg" "$1"; }
+  ;;
+*) echo "unknown tool: $tool" >&2; exit 2 ;;
+esac
+
+shopt -s nullglob
+cases=("$here"/cases/*.md)
+[ "${#cases[@]}" -gt 0 ] || { echo "no cases in $here/cases" >&2; exit 2; }
+
+wrong=0
+for f in "${cases[@]}"; do
+  name=$(basename "$f" .md)
+  case "$name" in accept-*) want=accept ;; flag-*) want=flag ;; *) echo "bad case name: $name" >&2; exit 2 ;; esac
+  if flagged "$f"; then got=flag; else got=accept; fi
+  if [ "$got" = "$want" ]; then continue; fi
+  wrong=$((wrong + 1))
+  if [ "$want" = accept ]; then echo "FALSE POSITIVE  $name"; else echo "MISSED          $name"; fi
+done
+echo "$tool: $wrong of ${#cases[@]} cases wrong"
+[ "$wrong" -eq 0 ]

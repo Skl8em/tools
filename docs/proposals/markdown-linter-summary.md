@@ -35,7 +35,7 @@ Correctness is not a benefit of Rust.
 ✓ documented · ~ partial or uncertain · ? not found · ✗ no
 
 | Tool | No Node | Sentence-end check | Insert-only fix | VS Code/Codium | Zed | Own rules |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | markdownlint + max-one-sentence rule | ✗ | ✓ | ? | ✓ | ? | ✓ (JS) |
 | rumdl | ✓ | ~ | ~ | ✓ | ✓ | ? |
 | mkdlint | ✓ | ✗ (64 rules, none about sentences; MD013 is length only) | ✗ | ✓ | ✓ | ? |
@@ -66,7 +66,7 @@ rumdl: v0.3.9 via `uvx`, `line-length = 0`, same exclusions.
 The nixpkgs 26.05 input of this repository ships rumdl 0.1.94, so a pin needs an overlay or `uvx` (to settle).
 
 | Run | Time | Findings |
-|---|---|---|
+| --- | --- | --- |
 | markdownlint-cli2 + custom rule | 2.2-3.3 s (3 runs) | 0 |
 | rumdl, `sentence-per-line` | 0.2 s (one run each) | 13 MD013, all false positives |
 | rumdl, `semantic-line-breaks` | 0.2 s | 296 MD013 |
@@ -95,13 +95,49 @@ The sealed files in the exclusions of that repository (hash check) are a second 
 
 The text of this repository (`tools`, about 4 000 words, English only) is too small for this test; it does not cover FR or DE.
 
+## Fixture: what counts as a false positive
+
+A false positive makes everyone ignore the error list, so the verdicts are written down before any tool is judged.
+[sentence-fixture/](sentence-fixture/) holds one case per file, 38 in all; the file name gives the verdict (`accept-*`: no finding allowed, `flag-*`: a finding required).
+`run.sh rumdl` or `run.sh markdownlint <path to sentence-per-line.js>` runs a tool over all of them and lists every case it gets wrong.
+
+Verdicts decided with the owner:
+
+- Break after a bold lead-in (`**Text.** Rest`): flagged.
+
+Verdicts proposed, to confirm:
+
+- A `[Medium confidence: ...]` tag or a parenthetical sentence is accepted on its own line and on the same line as its neighbour: the checker tolerates both, and the fixer never joins them.
+- A break after a comma, semicolon or dash, or before a word in the middle of a sentence, is accepted (requirement 2's relaxation).
+  This is the single biggest difference with the documentation-system rule, which flags them.
+- A closing quote or a code span after a sentence end does not hide the boundary: two sentences on one line stay flagged.
+- Abbreviations, initials, decimals and URLs, in English, French and German, do not end a sentence.
+- Code blocks and tables are not checked.
+
+Results on 2026-11-29 (rumdl 0.3.9; markdownlint-cli2 0.21.0 with the documentation-system rule):
+
+| Tool | Cases wrong | False positives | Missed |
+| --- | --- | --- | --- |
+| rumdl `sentence-per-line` | 9 of 38 | 9 | 0 |
+| documentation-system rule | 12 of 38 | 11 | 1 |
+
+- rumdl: it flags the four clause or mid-sentence breaks, a tag and a parenthesis on their own line, a parenthesis in a list item, the initials `R. C. Martin`, and the German `z. B.` (its documentation says initials are protected).
+  It gets the bold lead-in right, and every `flag-*` case.
+- documentation-system rule: the four clause breaks are by design (stricter convention), the bold lead-in is by design (it accepts it).
+  The other seven are real false positives of that rule: `Dr.` at the start of a line, a period inside a code span or a link text, a tag or a parenthesis on the same line, and French and German abbreviations.
+  So the rule I called the reference earlier has false positives too, which the corpus did not reveal.
+- The fixture is a first draft written by one person from the cases met so far; it has no case from real FR or DE prose beyond abbreviations.
+
+How to use it: a candidate must score 0 on the fixture and 0 on the documentation-system corpus before it is adopted.
+A failing case becomes either a patch or an upstream issue with the case attached.
+
 ## Next test
 
 Done above for English (documentation-system).
 Left:
 
 1. Take FR and DE files with hand-placed clause breaks (none in the corpora used so far).
-2. Run mdformat-slw and PyMarkdown the same way as rumdl above.
+2. Run mdformat-slw and PyMarkdown through the fixture and over the documentation-system corpus.
 3. Check whether each tool flags, rejoins or preserves the hand-placed breaks, and whether its fix converges.
 
 ## To verify

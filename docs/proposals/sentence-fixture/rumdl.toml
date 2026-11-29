@@ -1,0 +1,8 @@
+# Only the sentence rule, so the verdict of a case is the verdict of that rule.
+[global]
+enable = ["MD013"]
+
+[MD013]
+line-length = 0
+reflow = true
+reflow-mode = "sentence-per-line"
