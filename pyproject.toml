@@ -18,7 +18,7 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["--strict-markers", "--strict-config", "-ra"]
+addopts = ["--strict-markers", "--strict-config", "-ra", "--durations=15"]
 xfail_strict = true
 markers = [
   "integration: renders a project and runs its gate inside its own devShell (slow, needs network)",
