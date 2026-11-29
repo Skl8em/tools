@@ -60,3 +60,18 @@ Evaluate against markdownlint-cli2 on a real project's documentation: same findi
 Not before: see [candidates](README.md#candidate-tools-for-the-other-languages).
 R and Rust are the likeliest first, given the projects in view.
 Each follows the README's recipe: `byLanguage` entry, `copier.yml` choice, template files, rendering and integration tests.
+
+## 8. Semantic line breaks and semantic versioning, for later review
+
+Not started.
+Item 6 (rumdl) and the line-break convention are one question: the linter's sentence rule is what enforces the convention.
+Settle the convention first, then judge rumdl against it, not the reverse.
+First pilot results: [markdown linter proposal](docs/proposals/markdown-linter-summary.md).
+
+- Semantic line breaks ([sembr.org](https://sembr.org/)): adopt as the writing convention for Markdown in this repository and in rendered projects.
+  This repository's Markdown mostly breaks after sentences already (not audited); the convention is not written down or enforced.
+  Decide what is enforced (a break after each sentence, the one mechanically checkable rule) and what stays with the author (clause breaks).
+  Translate that into the linter configuration, replacing the line-length rule (MD013) in `template/.markdownlint-cli2.jsonc` or its rumdl equivalent.
+- Semantic versioning ([semver.org](https://semver.org/)): scope is the git tagging scheme and the version numbers around it (change logs included), nothing else for now.
+  Check that the `v0.1.0` tag in item 2 follows the rules chosen.
+  Write the definition of "breaking" for the template (what makes a `copier update` break a project), and decide the change log's format and where it lives.
