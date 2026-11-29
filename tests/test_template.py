@@ -548,7 +548,9 @@ def planted(python_project: Path, request: pytest.FixtureRequest) -> Iterator[Pa
         ),
         pytest.param(
             ("src/example_project/bad.py", 'def wrong() -> int:\n    return "s"\n'),
-            "invalid-return-type",
+            # The message, not the rule name: ty renamed `invalid-return-type` to `invalid-explicit-return`,
+            # and the rendered project resolves a newer ty than this repository locks.
+            "Return type does not match returned value",
             id="ill-typed return, ty",
         ),
         pytest.param(
