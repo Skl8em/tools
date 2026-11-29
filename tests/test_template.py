@@ -27,6 +27,8 @@ BASE_ANSWERS: Final[Answers] = {
     "tools_flake": "github:example/tools",
 }
 
+PYTHON_TOOLS: Final = {"basedpyright", "pytest", "ruff", "ty"}
+
 COMMON_FILES: Final = {
     ".copier-answers.yml",
     ".github/workflows/checks.yml",
@@ -170,14 +172,41 @@ def test_rendered_json_files_parse(template: Path, tmp_path: Path) -> None:
         load_jsonc(path)
 
 
+def with_template_syntax(directory: Path) -> list[str]:
+    """Text files under `directory` that still hold `{{` or `{%`; binary files (a Finder's .DS_Store) are not text."""
+    found: list[str] = []
+    for path in directory.rglob("*"):
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text()
+        except UnicodeDecodeError:
+            continue
+        if any(marker in text for marker in ("{{", "{%")):
+            found.append(path.relative_to(directory).as_posix())
+    return found
+
+
 def test_no_template_syntax_is_left_unrendered(template: Path, tmp_path: Path) -> None:
     project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["python", "markdown"]})
-    leftovers = [
-        path.relative_to(project).as_posix()
-        for path in project.rglob("*")
-        if path.is_file() and any(marker in path.read_text() for marker in ("{{", "{%"))
-    ]
-    assert leftovers == []
+    assert with_template_syntax(project) == []
+
+
+def test_editor_and_finder_litter_in_the_template_is_not_rendered(template: Path, tmp_path: Path) -> None:
+    source = tmp_path / "template-with-litter"
+    shutil.copytree(template, source)
+    for litter in (".DS_Store", "template/.DS_Store", "template/__pycache__/x.pyc"):
+        (source / litter).parent.mkdir(parents=True, exist_ok=True)
+        (source / litter).write_bytes(b"\x80")
+    project = rendered(source, tmp_path / "project", {**BASE_ANSWERS, "languages": ["python", "markdown"]})
+    assert [name for name in files_under(project) if name.endswith((".DS_Store", ".pyc"))] == []
+
+
+def test_the_template_syntax_check_sees_text_and_skips_binary_files(tmp_path: Path) -> None:
+    (tmp_path / "left.txt").write_text("a {{ name }} left over")
+    (tmp_path / "clean.txt").write_text("nothing here")
+    (tmp_path / ".DS_Store").write_bytes(b"\x00\x00\x00\x01Bud1\x80{{")
+    assert with_template_syntax(tmp_path) == ["left.txt"]
 
 
 @pytest.mark.parametrize(
@@ -289,7 +318,7 @@ def test_the_python_tool_lower_bounds_are_the_same_here_and_in_the_template() ->
     dev = groups.get("dev")
     assert is_list(dev)
     assert python_tool_bounds([str(item) for item in dev]) == template_bounds
-    assert set(template_bounds) == {"basedpyright", "pytest", "ruff", "ty"}
+    assert set(template_bounds) == PYTHON_TOOLS
 
 
 # The probe of the owner's record 0003: what ty must catch before basedpyright can go.
@@ -479,9 +508,12 @@ def test_mkdevshell_refuses_an_unknown_language(tools_flake: str, tmp_path: Path
 # --- integration: a rendered project's own gate, in its own devShell ---------------------------
 
 
-def in_project_shell(project: Path, *command: str) -> subprocess.CompletedProcess[str]:
+def in_project_shell(
+    project: Path, *command: str, extra_environment: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     # This repository's own .venv, active under `uv run`, is not the project's.
     environment = {key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"}
+    environment.update(extra_environment or {})
     return run(["nix", "develop", str(project), "--command", *command], cwd=project, env=environment)
 
 
@@ -492,12 +524,41 @@ def committed(project: Path) -> None:
         assert result.returncode == 0, output(result)
 
 
+def locked_tool_constraints() -> str:
+    """The versions of the Python tools in this repository's uv.lock, as a uv constraints file.
+
+    A rendered project resolves its tools when `just setup` runs, and ty, ruff and basedpyright move
+    weekly: tests that read their diagnostics would break on a release nobody chose. Constraining the
+    resolution to this repository's lock makes a tool bump a deliberate act (`uv lock --upgrade-package`,
+    then the tests) instead of a surprise.
+    """
+    lock = tomllib.loads((ROOT / "uv.lock").read_text())
+    packages = lock.get("package")
+    assert is_list(packages)
+    versions: dict[str, str] = {}
+    for package in packages:
+        assert is_mapping(package)
+        name, version = package.get("name"), package.get("version")
+        if name in PYTHON_TOOLS and isinstance(version, str):
+            versions[str(name)] = version
+    assert set(versions) == PYTHON_TOOLS, versions
+    return "".join(f"{name}=={version}\n" for name, version in sorted(versions.items()))
+
+
+def test_the_tool_constraints_pin_every_python_tool_to_the_locked_version() -> None:
+    constraints = locked_tool_constraints().splitlines()
+    assert [line.split("==")[0] for line in constraints] == sorted(PYTHON_TOOLS)
+    assert all(line.split("==")[1][0].isdigit() for line in constraints)
+
+
 @pytest.fixture(scope="module")
 def python_project(template: Path, tools_flake: str, tmp_path_factory: pytest.TempPathFactory) -> Path:
     answers: Answers = {**BASE_ANSWERS, "languages": ["python", "markdown"], "tools_flake": tools_flake}
     project = rendered(template, tmp_path_factory.mktemp("integration") / "project", answers)
     committed(project)
-    setup = in_project_shell(project, "just", "setup")
+    constraints = project.parent / "tool-constraints.txt"  # outside the project: git must not track it
+    constraints.write_text(locked_tool_constraints())
+    setup = in_project_shell(project, "just", "setup", extra_environment={"UV_CONSTRAINT": str(constraints)})
     assert setup.returncode == 0, output(setup)
     committed(project)
     return project
@@ -507,6 +568,19 @@ def python_project(template: Path, tools_flake: str, tmp_path_factory: pytest.Te
 def test_rendered_flake_is_nixfmt_formatted(python_project: Path) -> None:
     result = run(["nixfmt", "--check", "flake.nix"], cwd=python_project)
     assert result.returncode == 0, output(result)
+
+
+@pytest.mark.integration
+def test_rendered_project_locks_the_tool_versions_this_repository_locks(python_project: Path) -> None:
+    lock = tomllib.loads((python_project / "uv.lock").read_text())
+    packages = lock.get("package")
+    assert is_list(packages)
+    locked = {
+        f"{package.get('name')}=={package.get('version')}"
+        for package in packages
+        if is_mapping(package) and package.get("name") in PYTHON_TOOLS
+    }
+    assert locked == set(locked_tool_constraints().split())
 
 
 @pytest.mark.integration
@@ -549,7 +623,7 @@ def planted(python_project: Path, request: pytest.FixtureRequest) -> Iterator[Pa
         pytest.param(
             ("src/example_project/bad.py", 'def wrong() -> int:\n    return "s"\n'),
             # The message, not the rule name: ty renamed `invalid-return-type` to `invalid-explicit-return`,
-            # and the rendered project resolves a newer ty than this repository locks.
+            # so the name changes with the locked version while the message has not.
             "Return type does not match returned value",
             id="ill-typed return, ty",
         ),

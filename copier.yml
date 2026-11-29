@@ -9,7 +9,11 @@ _min_copier_version: "9.15"
 # existing file.
 _skip_if_exists:
   - pyproject.toml
+# Setting `_exclude` replaces copier's defaults, so the ones a template must keep are listed again.
 _exclude:
+  - ".DS_Store"
+  - "__pycache__"
+  - "*.py[co]"
   - "{% if _copier_operation == 'update' %}pyproject.toml{% endif %}"
   - "{% if _copier_operation == 'update' %}src{% endif %}"
   - "{% if _copier_operation == 'update' %}tests{% endif %}"
