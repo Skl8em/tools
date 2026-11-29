@@ -52,7 +52,7 @@ Three things must agree for the editor and CI to report the same thing, and this
 2. **Configuration** lives in the project, rendered from [`template/`](template) by [Copier](https://copier.readthedocs.io), which records the answers in `.copier-answers.yml`.
    `copier update` merges a newer template into the project three ways, keeping the project's own edits.
    The rules live in the tools' own files (`ruff.toml`, `pyrightconfig.json`, `ty.toml`, `.markdownlint-cli2.jsonc`); `.vscode/settings.json` and `.zed/settings.json` only point the editors at the `.venv` binaries.
-3. **Invocation** is the same everywhere: `just check`, inside the devShell, locally and in CI (`.github/workflows/checks.yml`).
+3. **Invocation** is the same everywhere: `just check`, inside the devShell, locally and in CI (`.github/workflows/checks.yml`, or `.gitlab-ci.yml` when the `forge` answer is `gitlab`).
    The justfile refuses to run outside the devShell, where another version of a tool could be on the PATH.
 
 A project gets:
@@ -61,7 +61,7 @@ A project gets:
 | --- | --- | --- |
 | `flake.nix` | template | devShell from `tools.lib.mkDevShell` |
 | `justfile` | template | `setup`, `check`, `fix` and the steps of `check` |
-| `.github/workflows/checks.yml` | template | `nix develop --command just check` |
+| `.github/workflows/checks.yml`, or `.gitlab-ci.yml` | template | `nix develop --command just check`; which one follows the `forge` question |
 | `REUSE.toml` | template | the project's licence for every file without its own header |
 | `.vscode/settings.json`, `.vscode/extensions.json` | template | VS Code runs the `.venv` binaries |
 | `.zed/settings.json` | template | Zed runs the same language servers |
@@ -146,7 +146,8 @@ Decisions taken outside this repository that it must follow are in [UPSTREAM-DEC
 - ty does not yet catch an implicit `Any` entering at an untyped boundary (`json.loads`) and spreading through variables and arguments; basedpyright does, which is why both run.
   Measured with ty 0.0.95 and basedpyright 1.40.2.
 - `.venv` links to the devShell's interpreter in the Nix store; after `nix-collect-garbage`, re-run `just setup`.
-- Projects whose CI is not GitHub Actions need their own workflow file.
+- CI is rendered for GitHub Actions and GitLab CI only (the `forge` question); another forge needs its own file.
+- The GitLab file has not run on a real runner yet: its first pipeline is its test. It assumes a runner that starts Docker images; a shell runner without Nix needs its own file.
 
 ## Candidate tools for the other languages
 

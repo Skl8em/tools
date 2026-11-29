@@ -31,7 +31,6 @@ PYTHON_TOOLS: Final = {"basedpyright", "pytest", "ruff", "ty"}
 
 COMMON_FILES: Final = {
     ".copier-answers.yml",
-    ".github/workflows/checks.yml",
     ".gitignore",
     ".vscode/extensions.json",
     ".vscode/settings.json",
@@ -40,6 +39,8 @@ COMMON_FILES: Final = {
     "flake.nix",
     "justfile",
 }
+GITHUB_FILES: Final = {".github/workflows/checks.yml"}
+GITLAB_FILES: Final = {".gitlab-ci.yml"}
 PYTHON_CONFIG_FILES: Final = {"ruff.toml", "pyrightconfig.json", "ty.toml"}
 PYTHON_SKELETON_FILES: Final = {
     "pyproject.toml",
@@ -143,17 +144,22 @@ def is_list(value: object) -> TypeGuard[list[object]]:
         pytest.param(
             ["python", "markdown"],
             True,
-            COMMON_FILES | PYTHON_CONFIG_FILES | PYTHON_SKELETON_FILES | MARKDOWN_FILES,
+            COMMON_FILES | GITHUB_FILES | PYTHON_CONFIG_FILES | PYTHON_SKELETON_FILES | MARKDOWN_FILES,
             id="python+markdown, new package",
         ),
         pytest.param(
             ["python", "markdown"],
             False,
-            COMMON_FILES | PYTHON_CONFIG_FILES | MARKDOWN_FILES,
+            COMMON_FILES | GITHUB_FILES | PYTHON_CONFIG_FILES | MARKDOWN_FILES,
             id="python+markdown, existing package",
         ),
-        pytest.param(["python"], True, COMMON_FILES | PYTHON_CONFIG_FILES | PYTHON_SKELETON_FILES, id="python only"),
-        pytest.param(["markdown"], True, COMMON_FILES | MARKDOWN_FILES, id="markdown only"),
+        pytest.param(
+            ["python"],
+            True,
+            COMMON_FILES | GITHUB_FILES | PYTHON_CONFIG_FILES | PYTHON_SKELETON_FILES,
+            id="python only",
+        ),
+        pytest.param(["markdown"], True, COMMON_FILES | GITHUB_FILES | MARKDOWN_FILES, id="markdown only"),
     ],
 )
 def test_renders_exactly_the_files_of_the_selected_languages(
@@ -162,6 +168,26 @@ def test_renders_exactly_the_files_of_the_selected_languages(
     answers: Answers = {**BASE_ANSWERS, "languages": languages, "python_skeleton": python_skeleton}
     project = rendered(template, tmp_path / "project", answers)
     assert files_under(project) == expected
+
+
+def test_the_forge_decides_which_ci_file_is_rendered(template: Path, tmp_path: Path) -> None:
+    github = rendered(template, tmp_path / "github", {**BASE_ANSWERS, "forge": "github"})
+    gitlab = rendered(template, tmp_path / "gitlab", {**BASE_ANSWERS, "forge": "gitlab"})
+    assert files_under(github) & (GITHUB_FILES | GITLAB_FILES) == GITHUB_FILES
+    assert files_under(gitlab) & (GITHUB_FILES | GITLAB_FILES) == GITLAB_FILES
+
+
+def test_gitlab_ci_runs_the_same_gate_as_local_in_a_pinned_nix_image(template: Path, tmp_path: Path) -> None:
+    project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "forge": "gitlab"})
+    ci = (project / ".gitlab-ci.yml").read_text()
+    assert "nix develop --command just" in ci
+    assert "experimental-features = nix-command flakes" in ci
+    # A tag can be moved: the image is pinned by digest.
+    assert "image: nixos/nix@sha256:" in ci
+
+
+def test_an_unknown_forge_fails_the_copy(template: Path, tmp_path: Path) -> None:
+    assert render(template, tmp_path / "project", {**BASE_ANSWERS, "forge": "sourcehut"}).returncode != 0
 
 
 def test_rendered_json_files_parse(template: Path, tmp_path: Path) -> None:

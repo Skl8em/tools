@@ -1,0 +1,22 @@
+# Rendered from the tools template: change it there, then `copier update`.
+# The same pinned toolchain (flake.lock) and the same gate (`just check`) as local.
+# Not yet run on a real GitLab runner when this was written: the first pipeline is its test.
+
+# nixos/nix 2.36.0 (multi-arch index), pinned by digest: a tag can be moved, a digest cannot.
+image: nixos/nix@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470
+
+variables:
+  # Flakes are off by default in the image. The build sandbox needs user namespaces,
+  # which a shared runner's container does not grant.
+  NIX_CONFIG: |
+    experimental-features = nix-command flakes
+    sandbox = false
+
+checks:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    # Two steps so the timings separate fetching/building the devShell from running
+    # the gate; `--timestamp` stamps each recipe's start in the log.
+    - nix develop --command true
+    - nix develop --command just --timestamp check

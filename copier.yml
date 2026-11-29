@@ -72,6 +72,14 @@ license:
   help: SPDX identifier of the project's licence
   default: GPL-3.0-or-later
 
+forge:
+  type: str
+  help: Where the project's remote lives, which decides the CI file rendered
+  choices:
+    GitHub (.github/workflows/checks.yml): github
+    GitLab (.gitlab-ci.yml): gitlab
+  default: github
+
 tools_flake:
   type: str
   help: Flake reference of the tools repository the devShell comes from, e.g. github:<owner>/tools
