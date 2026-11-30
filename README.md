@@ -163,6 +163,7 @@ Decisions taken outside this repository that it must follow are in [UPSTREAM-DEC
 - Editor extensions (owner's decision, 2026-11-02): a public repository (GitHub forge) gets a `.vscode/extensions.json` recommending every extension it needs, base stack included, since its contributors lack that stack; a private one (GitLab) gets none, which means the base stack.
   `ms-python.python` is among them, since `python.defaultInterpreterPath` and `python.languageServer` are its settings; a test fails when a recommendation falls outside the base stack, which then needs a `//` reason in `extensions.json`.
 - Editors are VS Code and Zed; VSCodium is no longer used (2026-11-02), but every recommended extension is checked to be on Open VSX for contributors who use it.
+- Finder litter: a rendered `.gitignore` ignores `.DS_Store` itself, whatever the contributor's global git ignore holds, and `copier.yml` excludes it from renders; the owner's own global ignore (nix-config) is a second layer, not the one projects rely on.
 - Licensing: this repository's code is GPL-3.0-or-later; what projects receive (the template and the files mirrored from it) is CC0-1.0, so it imposes nothing on a project's own licence.
 
 ## Known gaps

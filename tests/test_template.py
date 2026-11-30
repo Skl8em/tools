@@ -250,6 +250,19 @@ def test_editor_and_finder_litter_in_the_template_is_not_rendered(template: Path
     assert [name for name in files_under(project) if name.endswith((".DS_Store", ".pyc"))] == []
 
 
+def test_a_rendered_project_ignores_finder_litter_without_any_global_git_ignore(template: Path, tmp_path: Path) -> None:
+    """The owner's global ignore hides .DS_Store here, not for a contributor on a Mac who has none."""
+    project = rendered(template, tmp_path / "project", BASE_ANSWERS)
+    nothing_global = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+    nothing_global["XDG_CONFIG_HOME"] = str(tmp_path / "no-xdg")
+    assert run(["git", "init", "--quiet"], cwd=project, env=nothing_global).returncode == 0
+    for litter in (".DS_Store", "docs/.DS_Store", ".venv/lib/.DS_Store"):
+        (project / litter).parent.mkdir(parents=True, exist_ok=True)
+        (project / litter).write_bytes(b"\x00\x00\x00\x01Bud1")
+        result = run(["git", "check-ignore", "--quiet", litter], cwd=project, env=nothing_global)
+        assert result.returncode == 0, f"{litter} is not ignored"
+
+
 def test_the_template_syntax_check_sees_text_and_skips_binary_files(tmp_path: Path) -> None:
     (tmp_path / "left.txt").write_text("a {{ name }} left over")
     (tmp_path / "clean.txt").write_text("nothing here")
