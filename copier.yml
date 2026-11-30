@@ -89,6 +89,11 @@ forge:
     GitLab (.gitlab-ci.yml): gitlab
   default: github
 
+ci:
+  type: bool
+  help: Run the gate (`just check`) in CI? Answer no when it cannot run on a runner, e.g. tests that need data which must not leave your machine
+  default: true
+
 tools_flake:
   type: str
   help: Flake reference of the tools repository the devShell comes from, e.g. github:<owner>/tools

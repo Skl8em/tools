@@ -178,6 +178,18 @@ def test_the_forge_decides_which_ci_file_is_rendered(template: Path, tmp_path: P
     assert files_under(gitlab) & (GITHUB_FILES | GITLAB_FILES) == GITLAB_FILES
 
 
+@pytest.mark.parametrize("forge", ["github", "gitlab"])
+def test_a_project_without_ci_gets_no_ci_file_and_keeps_its_forge_rules(
+    template: Path, tmp_path: Path, forge: str
+) -> None:
+    """Opting out of CI drops the CI file only; the forge still decides `extensions.json`."""
+    project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "forge": forge, "ci": False})
+    files = files_under(project)
+    assert files & (GITHUB_FILES | GITLAB_FILES) <= {".vscode/extensions.json"}
+    assert (".vscode/extensions.json" in files) == (forge == "github")
+    assert "ci: false" in (project / ".copier-answers.yml").read_text()
+
+
 def test_a_gitlab_project_has_no_vscode_extensions_file(template: Path, tmp_path: Path) -> None:
     """The owner's rule for a private repository: no file means the base stack."""
     gitlab = rendered(template, tmp_path / "gitlab", {**BASE_ANSWERS, "forge": "gitlab"})

@@ -62,7 +62,7 @@ A project gets:
 | --- | --- | --- |
 | `flake.nix` | template | devShell from `tools.lib.mkDevShell` |
 | `justfile` | template | `setup`, `check`, `fix` and the steps of `check` |
-| `.github/workflows/checks.yml`, or `.gitlab-ci.yml` | template | `nix develop --command just check`; which one follows the `forge` question |
+| `.github/workflows/checks.yml`, or `.gitlab-ci.yml` | template | `nix develop --command just check`; which one follows the `forge` question; none when the `ci` answer is *no* |
 | `REUSE.toml` | template | the project's licence for every file without its own header |
 | `.vscode/settings.json` | template | VS Code runs the `.venv` binaries |
 | `.vscode/extensions.json` | template, GitHub projects only | the extensions to recommend to contributors; a GitLab project has none, which means the owner's base stack |
@@ -89,6 +89,8 @@ nix develop --command just check
 
 The `tools_flake` question asks for the flake reference of this repository, e.g. `github:<owner>/tools` or `git+file:///Users/bnc/Documents/Projects/tools`.
 The `forge` question decides the CI file: `.github/workflows/checks.yml` for GitHub, `.gitlab-ci.yml` for GitLab.
+The `ci` question (default yes) drops the CI file: answer *no* when the gate cannot run on a runner, typically because a test needs data that must not leave your machine, and make it runnable there (a synthetic fixture) before turning CI on.
+`just check` stays the gate locally either way, and `forge` still decides `extensions.json`.
 A GitLab project's runner fetches the `tools_flake` reference too, so it must be reachable from there (a `git+file:` path is not).
 
 ### An existing project

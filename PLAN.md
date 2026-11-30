@@ -34,7 +34,7 @@ Fix the README, or the template, before a second project.
 
 First adoption (GAS, 2026-11-30) found, and the template or README now handles: `.gitignore` and `justfile` replaced at the first copy; a relative `_src_path` recorded; the devShell's Python (3.13) below the project's (3.14); `extensions.json` kept in a private project.
 Not handled: a project whose gate is red on its own code (GAS: ruff, basedpyright, ty and markdownlint all report), and a project whose only test needs data that must not reach a runner, for which the rendered CI is worth nothing yet.
-A `ci` choice (none) is the likely template change.
+The `ci` question (answer *no*) is the template's answer to the second.
 
 Done when: that project's `just check` passes locally and in its CI, and a `copier update` to a later tag merges cleanly.
 
