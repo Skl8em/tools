@@ -48,7 +48,8 @@ Three things must agree for the editor and CI to report the same thing, and this
 1. **Tool versions** come from one place.
    `flake.nix` exports `lib.mkDevShell`, which a project's own `flake.nix` calls with the languages it uses.
    The versions are those of this repository's nixpkgs pin, so `nix flake update tools` in a project is the one way they change.
-   Python tools (ruff, basedpyright, ty, pytest) are locked in the project's `uv.lock`, in a `.venv` built on the devShell's interpreter.
+   Python tools (ruff, basedpyright, ty, pytest) are locked in the project's `uv.lock`, in a `.venv` built on the devShell's interpreter, which is Python 3.14 whatever the project's `python_min` (the oldest version it supports: `requires-python` and what the checkers target).
+   Development runs on the newest Python; the older ones down to `python_min` are for the runners to test, not for the devShell.
 2. **Configuration** lives in the project, rendered from [`template/`](template) by [Copier](https://copier.readthedocs.io), which records the answers in `.copier-answers.yml`.
    `copier update` merges a newer template into the project three ways, keeping the project's own edits.
    The rules live in the tools' own files (`ruff.toml`, `pyrightconfig.json`, `ty.toml`, `.markdownlint-cli2.jsonc`); `.vscode/settings.json` and `.zed/settings.json` only point the editors at the `.venv` binaries.
@@ -63,7 +64,8 @@ A project gets:
 | `justfile` | template | `setup`, `check`, `fix` and the steps of `check` |
 | `.github/workflows/checks.yml`, or `.gitlab-ci.yml` | template | `nix develop --command just check`; which one follows the `forge` question |
 | `REUSE.toml` | template | the project's licence for every file without its own header |
-| `.vscode/settings.json`, `.vscode/extensions.json` | template | VS Code runs the `.venv` binaries |
+| `.vscode/settings.json` | template | VS Code runs the `.venv` binaries |
+| `.vscode/extensions.json` | template, GitHub projects only | the extensions to recommend to contributors; a GitLab project has none, which means the owner's base stack |
 | `.zed/settings.json` | template | Zed runs the same language servers |
 | `ruff.toml`, `pyrightconfig.json`, `ty.toml` | template | Python rules (Python projects) |
 | `.markdownlint-cli2.jsonc` | template | Markdown rules (Markdown projects) |
@@ -71,8 +73,9 @@ A project gets:
 
 ## Using it in a project
 
-`<tools>` stands for this repository's location: its git URL once published, or `~/Documents/Projects/tools` locally.
-Copier renders the latest git tag of the template; add `--vcs-ref HEAD` to render the latest commit instead.
+`<tools>` stands for this repository's location: a git URL once published, or the absolute path of a local clone (`/Users/me/Documents/Projects/tools`).
+Never `.` or a relative path: Copier records the source as typed in `.copier-answers.yml`, and `copier update` reads it back from there, so the copy fails when the source is neither a git URL nor an absolute path.
+Copier renders the latest git tag of the template; add `--vcs-ref HEAD` to render the latest commit instead, in which case `_commit` records a describe string such as `v0.1.0-1-g6b21e9b` rather than a tag.
 
 A new project:
 
@@ -85,9 +88,30 @@ nix develop --command just check
 ```
 
 The `tools_flake` question asks for the flake reference of this repository, e.g. `github:<owner>/tools` or `git+file:///Users/bnc/Documents/Projects/tools`.
+The `forge` question decides the CI file: `.github/workflows/checks.yml` for GitHub, `.gitlab-ci.yml` for GitLab.
+A GitLab project's runner fetches the `tools_flake` reference too, so it must be reachable from there (a `git+file:` path is not).
 
-An existing project: answer *no* to the Python skeleton question, then review `git diff`, since Copier asks before overwriting a file the project already has.
+### An existing project
+
+Answer *no* to the Python skeleton question, and answer `python_min` with the project's real floor.
+The devShell runs Python 3.14, so the project must resolve and pass its tests on it: `.python-version`, if it has one, is overridden by the devShell.
+
+**The template replaces `.gitignore` and `justfile` wholesale.**
+They are template-owned files, and Copier has no earlier render to merge a project's own lines into at the first copy.
+`git add --all`, the next step of a new project, would stage the loss: a project whose `.gitignore` kept personal data (`*.pdf`, `*.xlsx`) out of git would commit it.
+So, for an existing project:
+
+1. Commit or stash everything first, so that `git diff` shows only what the copy changed.
+2. Run `copier copy`, and answer *no* when it asks to overwrite a file you want to keep as it is.
+3. **Review `.gitignore` before anything else**, then `justfile`, `pyproject.toml` and `.vscode/settings.json`: `git diff` shows what the template replaced.
+   Put back the ignore rules, and the recipes (`just` recipes with the same name as the template's, such as `test`, need merging by hand), that were the project's.
+4. Only then `git add --all`.
+
+From the first update on, the project's own lines in these files are kept: `copier update` merges three ways.
+
 Move any `[tool.ruff]`, `[tool.basedpyright]` or `[tool.ty]` table out of `pyproject.toml`: `ruff.toml`, `pyrightconfig.json` and `ty.toml` take precedence and those tables would be silently ignored.
+
+A project rendered with a wrong source (`_src_path: .`) is repaired by editing `_src_path` and `_commit` in `.copier-answers.yml` to the URL or absolute path and the tag it came from; it is the one hand edit that file accepts.
 
 Later:
 
@@ -134,7 +158,7 @@ Decisions taken outside this repository that it must follow are in [UPSTREAM-DEC
   The probe is a strict `xfail` test (`test_ty_with_ruff_annotations_catches_every_function_basedpyright_catches`), so the gate turns red on the ty bump that closes the gap.
   It compares functions, not lines: ty reports an `Any` where it is returned, basedpyright where it enters.
   In VS Code, ty serves the language features and basedpyright only reports (`basedpyright.disableLanguageServices`); the Python extension's language server is off.
-- Editor extensions (owner's decision, 2026-11-02): a rendered project recommends only extensions of the owner's VS Code base stack, so it suits a public repository, whose contributors lack that stack, and a private one alike.
+- Editor extensions (owner's decision, 2026-11-02): a public repository (GitHub forge) gets a `.vscode/extensions.json` recommending every extension it needs, base stack included, since its contributors lack that stack; a private one (GitLab) gets none, which means the base stack.
   `ms-python.python` is among them, since `python.defaultInterpreterPath` and `python.languageServer` are its settings; a test fails when a recommendation falls outside the base stack, which then needs a `//` reason in `extensions.json`.
 - Editors are VS Code and Zed; VSCodium is no longer used (2026-11-02), but every recommended extension is checked to be on Open VSX for contributors who use it.
 - Licensing: this repository's code is GPL-3.0-or-later; what projects receive (the template and the files mirrored from it) is CC0-1.0, so it imposes nothing on a project's own licence.

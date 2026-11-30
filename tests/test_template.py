@@ -32,14 +32,15 @@ PYTHON_TOOLS: Final = {"basedpyright", "pytest", "ruff", "ty"}
 COMMON_FILES: Final = {
     ".copier-answers.yml",
     ".gitignore",
-    ".vscode/extensions.json",
     ".vscode/settings.json",
     ".zed/settings.json",
     "REUSE.toml",
     "flake.nix",
     "justfile",
 }
-GITHUB_FILES: Final = {".github/workflows/checks.yml"}
+# A public repository's contributors lack the owner's base stack, so it recommends extensions;
+# a private one (GitLab, or any other remote) has none and means the base stack.
+GITHUB_FILES: Final = {".github/workflows/checks.yml", ".vscode/extensions.json"}
 GITLAB_FILES: Final = {".gitlab-ci.yml"}
 PYTHON_CONFIG_FILES: Final = {"ruff.toml", "pyrightconfig.json", "ty.toml"}
 PYTHON_SKELETON_FILES: Final = {
@@ -175,6 +176,15 @@ def test_the_forge_decides_which_ci_file_is_rendered(template: Path, tmp_path: P
     gitlab = rendered(template, tmp_path / "gitlab", {**BASE_ANSWERS, "forge": "gitlab"})
     assert files_under(github) & (GITHUB_FILES | GITLAB_FILES) == GITHUB_FILES
     assert files_under(gitlab) & (GITHUB_FILES | GITLAB_FILES) == GITLAB_FILES
+
+
+def test_a_gitlab_project_has_no_vscode_extensions_file(template: Path, tmp_path: Path) -> None:
+    """The owner's rule for a private repository: no file means the base stack."""
+    gitlab = rendered(template, tmp_path / "gitlab", {**BASE_ANSWERS, "forge": "gitlab"})
+    github = rendered(template, tmp_path / "github", {**BASE_ANSWERS, "forge": "github"})
+    assert not (gitlab / ".vscode/extensions.json").exists()
+    assert (gitlab / ".vscode/settings.json").exists()
+    assert (github / ".vscode/extensions.json").exists()
 
 
 def test_gitlab_ci_runs_the_same_gate_as_local_in_a_pinned_nix_image(template: Path, tmp_path: Path) -> None:
@@ -456,6 +466,19 @@ def test_a_required_answer_without_default_fails_the_copy(template: Path, tmp_pa
     assert not (tmp_path / "project" / "justfile").exists()
 
 
+def test_a_relative_template_source_fails_the_copy(template: Path, tmp_path: Path) -> None:
+    """`_src_path: .` in .copier-answers.yml is a source `copier update` cannot find again."""
+    data_file = tmp_path / "answers.yml"
+    data_file.write_text(json.dumps(BASE_ANSWERS))
+    result = run(
+        ["copier", "copy", "--defaults", "--quiet", "--data-file", str(data_file), ".", str(tmp_path / "project")],
+        cwd=template,
+    )
+    assert result.returncode != 0
+    assert "git URL or an absolute path" in output(result)
+    assert not (tmp_path / "project" / "justfile").exists()
+
+
 def test_justfile_refuses_to_run_outside_the_devshell(template: Path, tmp_path: Path) -> None:
     project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["markdown"]})
     environment = {key: value for key, value in os.environ.items() if key != "TOOLS_DEVSHELL"}
@@ -529,6 +552,18 @@ def test_mkdevshell_refuses_an_unknown_language(tools_flake: str, tmp_path: Path
     result = run(["nix", "eval", "--impure", "--raw", "--expr", f"({expression}).drvPath"], cwd=tmp_path)
     assert result.returncode != 0
     assert "unknown language(s): cobol" in output(result)
+
+
+@pytest.mark.integration
+def test_the_devshell_python_is_3_14(tools_flake: str, tmp_path: Path) -> None:
+    """Local development runs the newest Python; the oldest supported one (`python_min`) is for the runners."""
+    expression = (
+        f'(builtins.getFlake "{tools_flake}").lib.mkDevShell'
+        ' { system = builtins.currentSystem; languages = [ "python" ]; }'
+    )
+    result = run(["nix", "eval", "--impure", "--raw", "--expr", f"({expression}).UV_PYTHON"], cwd=tmp_path)
+    assert result.returncode == 0, output(result)
+    assert "-python3-3.14." in result.stdout
 
 
 # --- integration: a rendered project's own gate, in its own devShell ---------------------------

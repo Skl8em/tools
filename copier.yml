@@ -21,7 +21,16 @@ _exclude:
 project_name:
   type: str
   help: Project name (also the Python distribution name)
-  validator: "{% if not project_name %}required{% endif %}"
+  # The first question asked, so the source is checked before anything is written. A source of
+  # `.` or `../tools` is recorded as typed in .copier-answers.yml, where `copier update` cannot
+  # find it again. (`_copier_conf.src_path` is already resolved, so it cannot show the difference.)
+  validator: >-
+    {%- set source = (_copier_answers | default({}))._src_path | default('') | string -%}
+    {%- if not project_name -%}required
+    {%- elif not (source.startswith('/') or '://' in source or source.startswith('git@')) -%}
+    the template source must be a git URL or an absolute path, not "{{ source }}":
+    `copier update` reads it back from .copier-answers.yml
+    {%- endif %}
 
 languages:
   type: str
@@ -87,6 +96,7 @@ tools_flake:
 
 _message_after_copy: |
   Next, inside the project:
+    git diff                    # an existing project: .gitignore and justfile are replaced, merge back what was yours
     git init && git add --all   # nix sees only the files git tracks
     nix develop --command just setup
     nix develop --command just check

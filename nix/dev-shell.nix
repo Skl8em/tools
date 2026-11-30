@@ -12,7 +12,9 @@
 let
   pkgs = nixpkgs.legacyPackages.${system};
   inherit (pkgs) lib;
-  python = pkgs.python3;
+  # The newest Python nixpkgs ships, not `python3` (whatever the release defaults to): development
+  # runs on it, and CI runners can test older ones down to a project's `python_min`.
+  python = pkgs.python314;
 
   byLanguage = {
     python = {
