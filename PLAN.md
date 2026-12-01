@@ -33,10 +33,19 @@ Adopt it into an existing Python project (`python_skeleton: no`), following the 
 Fix the README, or the template, before a second project.
 
 First adoption (GAS, 2026-11-30) found, and the template or README now handles: `.gitignore` and `justfile` replaced at the first copy; a relative `_src_path` recorded; the devShell's Python (3.13) below the project's (3.14); `extensions.json` kept in a private project.
-Not handled: a project whose gate is red on its own code (GAS: ruff, basedpyright, ty and markdownlint all report), and a project whose only test needs data that must not reach a runner, for which the rendered CI is worth nothing yet.
-The `ci` question (answer *no*) is the template's answer to the second.
+GAS is a GitLab project whose only test needs data that must not reach a runner, so it cannot exercise CI; the `ci` question (answer *no*) is the template's answer to that.
 
-Done when: that project's `just check` passes locally and in its CI, and a `copier update` to a later tag merges cleanly.
+Second adoption (docsys and documentality, GitHub, 2026-12-01; local branches `adopt-tools`, not pushed) found, and the template now handles as extension points rather than edits: `REUSE.toml` replaced (now the project's from the first copy); one exclusion list for every Python tool (`python_exclude`); markdownlint ignores, rules and custom rules (`markdown_exclude`, `markdown_rules`, `markdown_custom_rules`); submodules and full history in CI (`ci_submodules`, `ci_full_history`); a project without a pytest suite (`python_tests`); a project's own gate steps (`project.just`, `project-<step>` hooks); `.pytest_cache` and `.ruff_cache` ignored; markdownlint-cli2 pinned to the editor extension's release.
+Both gates pass locally. A `copier update` to a later template merges cleanly, tested against a scratch clone of this repository.
+`ty` reports what the project's own gate did not (12 findings in docsys, fixed in its branch): a project adopting the template should expect it.
+
+Open before this item is done:
+
+- Tag a release of this repository and push it, then re-run `copier update` in both branches and set `tools_flake` to `github:<owner>/tools` and `nix flake update tools`: the branches record a `git+file:` flake and a local `_src_path`, which only this machine can read.
+- Push both branches, so the rendered CI runs (the "passes in its CI" criterion).
+- documentality's `docsys` submodule must point at the docsys adoption commit once that is pushed.
+
+Done when: both projects' `just check` passes locally and in their CI, and a `copier update` to a later tag merges cleanly.
 
 ## 4. Decide the `x86_64-darwin` horizon
 
