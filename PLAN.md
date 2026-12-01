@@ -62,6 +62,7 @@ The last condition, a `copier update` to a later tag merging cleanly, moved to i
 nixpkgs 26.11 is due at the end of November 2026 and drops `x86_64-darwin`, the architecture of the machine this was developed on.
 Decided 2026-12-01 (owner): `x86_64-darwin` alone keeps a `nixos-26.05` input; every other system follows `nixos-26.11` (input `nixpkgs-current`; `nixpkgs` itself must stay on 26.05, or `nix develop` breaks on the Intel Mac).
 It is a bridge: the owner's direction ([UPSTREAM-DECISIONS](UPSTREAM-DECISIONS.md) D5) is to migrate the Intel Mac to NixOS, and `nixpkgs-current` replaces `nixpkgs` when that is done.
+Done: `9e02f1a`, CI green on `x86_64-linux` (run 46678268370) and `just check` green on the Intel Mac.
 Cost: two toolchains that can drift, and CI never tests the `x86_64-darwin` one, so `just check` on the Intel Mac is its only gate.
 nixpkgs supports a release for about seven months [to verify], so 26.05's tools stop receiving fixes around the end of December 2026.
 
@@ -86,9 +87,9 @@ Not before: see [candidates](README.md#candidate-tools-for-the-other-languages).
 R and Rust are the likeliest first, given the projects in view.
 Each follows the README's recipe: `byLanguage` entry, `copier.yml` choice, template files, rendering and integration tests.
 
-## 8. Semantic line breaks and semantic versioning, for later review
+## 8. Semantic line breaks and semantic versioning
 
-Not started.
+Versioning done; line breaks not started.
 Item 6 (rumdl) and the line-break convention are one question: the linter's sentence rule is what enforces the convention.
 Settle the convention first, then judge rumdl against it, not the reverse.
 First pilot results: [markdown linter proposal](docs/proposals/markdown-linter-summary.md).
@@ -97,6 +98,5 @@ First pilot results: [markdown linter proposal](docs/proposals/markdown-linter-s
   This repository's Markdown mostly breaks after sentences already (not audited); the convention is not written down or enforced.
   Decide what is enforced (a break after each sentence, the one mechanically checkable rule) and what stays with the author (clause breaks).
   Translate that into the linter configuration, replacing the line-length rule (MD013) in `template/.markdownlint-cli2.jsonc` or its rumdl equivalent.
-- Semantic versioning ([semver.org](https://semver.org/)): scope is the git tagging scheme and the version numbers around it (change logs included), nothing else for now.
-  Check that the `v0.1.0` tag in item 2 follows the rules chosen.
-  Write the definition of "breaking" for the template (what makes a `copier update` break a project), and decide the change log's format and where it lives.
+- Semantic versioning: done 2026-12-01. The definition of "breaking", the numbering and the release steps are in README "Versioning"; the format is `CHANGELOG.md`; `tests/test_versioning.py` checks tag form, one change-log section per tag, and that a removed or default-less question is declared breaking.
+  The `v0.1.0` tag follows the rules.

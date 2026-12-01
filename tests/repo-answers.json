@@ -3,5 +3,6 @@
   "languages": ["python", "markdown"],
   "python_skeleton": false,
   "copyright_holder": "Benjamin Claverie",
-  "tools_flake": "github:example/tools"
+  "tools_flake": "github:example/tools",
+  "ci_full_history": true
 }

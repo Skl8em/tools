@@ -148,7 +148,7 @@ nix develop --command just test-fast   # renders the template, seconds
 nix develop --command just check       # everything, including rendering projects and running their own gate
 ```
 
-Tag a release (`git tag v0.2.0`) for projects to receive it through `copier update`.
+Projects receive a release through `copier update` when it is tagged: see [Versioning](#versioning).
 
 This repository uses the configuration it distributes: a test fails when its own `ruff.toml`, `pyrightconfig.json`, `ty.toml`, `.markdownlint-cli2.jsonc`, `.gitignore`, `.vscode/`, `.zed/` or CI workflow differ from what the template renders with [`tests/repo-answers.json`](tests/repo-answers.json).
 To re-render them after a template change:
@@ -161,6 +161,53 @@ tmp=$(mktemp -d) && cp -r copier.yml template "$tmp/" \
 ```
 
 Adding a language means an entry in `byLanguage` in [`nix/dev-shell.nix`](nix/dev-shell.nix), a choice in `copier.yml`, its files in `template/`, and the tests that render them.
+
+## Versioning
+
+Releases are annotated git tags `vMAJOR.MINOR.PATCH`, numbered after [Semantic Versioning 2.0.0](https://semver.org/), and described in [CHANGELOG.md](CHANGELOG.md).
+There are no pre-release tags: Copier sorts tags as PEP 440 and skips pre-releases unless asked (`--prereleases`), and SemVer's `-rc.1` is not a PEP 440 version (checked in Copier 9.15.1's source).
+
+### What a project can rely on
+
+A project relies on four things, and on nothing else:
+
+1. the **questions**: their names, meanings and accepted values;
+2. the **extension points**: `project.just` and its `project-<step>` hooks, the recipe names of the rendered justfile (`setup`, `fix`, `lint`, `typecheck`, `test`, `licensing`, `check`), and the files the project owns from the first copy (`_skip_if_exists` in `copier.yml`);
+3. the **flake interface**: `lib.mkDevShell` with its arguments and language names, `lib.forAllSystems`, and the systems, languages and forges supported;
+4. the **runtime it builds on**: the devShell's Python, and the minimum Copier version.
+
+The contents of the files the template owns are not part of it.
+Their changes reach a project through `copier update`'s three-way merge, and a conflict on a line the project edited is the merge doing its job, not a break.
+Tool versions are not either: they move with `nix flake update tools` and `uv.lock`, at the project's pace, and the change log lists them under **Tools**.
+
+### What is breaking
+
+A change is breaking when a project that used only what it can rely on, and whose `just check` passed, can fail to update or end up different **without having edited anything**:
+
+- a question is removed or renamed, loses its default, gets a narrower set of accepted values, or changes meaning;
+- a new question has no default, so `copier update --defaults` cannot answer it;
+- an extension point or a recipe is removed, renamed, or runs differently;
+- `mkDevShell` loses or renames an argument, or a system, language or forge is dropped;
+- the devShell's Python moves to another minor version, or the minimum Copier version rises;
+- the gate is tightened: a new check, or a rule on by default, that a green project can fail.
+
+These are not: an addition with a default, a fix to a template-owned file, a newer version of a tool already in the gate.
+A test fails when a question disappears or cannot be defaulted and the change log's **Breaking** list of the next release does not name it.
+The other cases are judged when the change log is written, by whoever tags.
+Copier's `_migrations` could repair a project during an update; none is used so far, so a change that would be breaking stays declared breaking until one is tested here.
+
+### Numbers
+
+- **Before 1.0.0**: a release with an **Added** or **Breaking** section raises MINOR, and **Breaking** is what tells a project to read the log first; PATCH is for fixes alone.
+- **From 1.0.0**: MAJOR for **Breaking**, MINOR for **Added**, PATCH for the rest, as SemVer says.
+- **1.0.0** is the first release a project has crossed from an earlier tag by `copier update` with no repair by hand, in two projects.
+  This is a judgement call to revisit, not a measured threshold.
+
+### Releasing
+
+1. Rename `## Unreleased` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD`, add a new empty `## Unreleased` above it, and list in **Breaking** every question the test names.
+2. `nix develop --command just check`.
+3. `git tag -a vX.Y.Z -m "vX.Y.Z"`, then push the commit and the tag.
 
 ## Pins
 
