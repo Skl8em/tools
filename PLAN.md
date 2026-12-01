@@ -39,11 +39,16 @@ Second adoption (docsys and documentality, GitHub, 2026-12-01; local branches `a
 Both gates pass locally. A `copier update` to a later template merges cleanly, tested against a scratch clone of this repository.
 `ty` reports what the project's own gate did not (12 findings in docsys, fixed in its branch): a project adopting the template should expect it.
 
-Open before this item is done:
+Subplan of 2026-12-01, steps 1 to 6 done (v0.3.0 tagged; the scratch clones `docsys-adopt` and `documentality` live in the session scratchpad, branch `adopt-tools` on each remote, not `ph14-adoption`):
 
-- Tag a release of this repository and push it, then re-run `copier update` in both branches and set `tools_flake` to `github:<owner>/tools` and `nix flake update tools`: the branches record a `git+file:` flake and a local `_src_path`, which only this machine can read.
-- Push both branches, so the rendered CI runs (the "passes in its CI" criterion).
-- documentality's `docsys` submodule must point at the docsys adoption commit once that is pushed.
+1. Both `adopt-tools` branches pushed as new remote branches.
+2. docsys on v0.3.0 with `tools_flake: github:Skl8em/tools`, `just check` green, pushed (ca0b627); CI green (run 46608497055).
+3. documentality likewise (c41ed0f).
+4. docsys CI green.
+5. documentality's `docsys` submodule at ca0b627. Moving it changed docsys's dev dependencies, so `uv.lock` needed `uv lock` before `just check` passed again: expect that whenever the submodule moves. Pushed (04a3c68).
+6. documentality CI green (run 46608848669).
+
+After that, on the user's side: check in the editor that the sentence-per-line rule still flags a documentality file; merge `adopt-tools` into `ph14-adoption` in the real checkouts (`documentation-system`, `documentation-system/docsys`); check nothing there still references documentality commit 092e87b; run one later `copier update` to confirm it merges cleanly.
 
 Done when: both projects' `just check` passes locally and in their CI, and a `copier update` to a later tag merges cleanly.
 
