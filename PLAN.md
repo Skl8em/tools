@@ -35,11 +35,11 @@ Fix the README, or the template, before a second project.
 First adoption (GAS, 2026-11-30) found, and the template or README now handles: `.gitignore` and `justfile` replaced at the first copy; a relative `_src_path` recorded; the devShell's Python (3.13) below the project's (3.14); `extensions.json` kept in a private project.
 GAS is a GitLab project whose only test needs data that must not reach a runner, so it cannot exercise CI; the `ci` question (answer *no*) is the template's answer to that.
 
-Second adoption (docsys and documentality, GitHub, 2026-12-01; local branches `adopt-tools`, not pushed) found, and the template now handles as extension points rather than edits: `REUSE.toml` replaced (now the project's from the first copy); one exclusion list for every Python tool (`python_exclude`); markdownlint ignores, rules and custom rules (`markdown_exclude`, `markdown_rules`, `markdown_custom_rules`); submodules and full history in CI (`ci_submodules`, `ci_full_history`); a project without a pytest suite (`python_tests`); a project's own gate steps (`project.just`, `project-<step>` hooks); `.pytest_cache` and `.ruff_cache` ignored; markdownlint-cli2 pinned to the editor extension's release.
+Second adoption (docsys and documentality, GitHub, 2026-12-01; branch `adopt-tools` on each remote) found, and the template now handles as extension points rather than edits: `REUSE.toml` replaced (now the project's from the first copy); one exclusion list for every Python tool (`python_exclude`); markdownlint ignores, rules and custom rules (`markdown_exclude`, `markdown_rules`, `markdown_custom_rules`); submodules and full history in CI (`ci_submodules`, `ci_full_history`); a project without a pytest suite (`python_tests`); a project's own gate steps (`project.just`, `project-<step>` hooks); `.pytest_cache` and `.ruff_cache` ignored; markdownlint-cli2 pinned to the editor extension's release.
 Both gates pass locally. A `copier update` to a later template merges cleanly, tested against a scratch clone of this repository.
 `ty` reports what the project's own gate did not (12 findings in docsys, fixed in its branch): a project adopting the template should expect it.
 
-Subplan of 2026-12-01, steps 1 to 6 done (v0.3.0 tagged; the scratch clones `docsys-adopt` and `documentality` live in the session scratchpad, branch `adopt-tools` on each remote, not `ph14-adoption`):
+Subplan of 2026-12-01, steps 1 to 9 done (v0.3.0 tagged; the scratch clones `docsys-adopt` and `documentality` live in the session scratchpad):
 
 1. Both `adopt-tools` branches pushed as new remote branches.
 2. docsys on v0.3.0 with `tools_flake: github:Skl8em/tools`, `just check` green, pushed (ca0b627); CI green (run 46608497055).
@@ -47,10 +47,15 @@ Subplan of 2026-12-01, steps 1 to 6 done (v0.3.0 tagged; the scratch clones `doc
 4. docsys CI green.
 5. documentality's `docsys` submodule at ca0b627. Moving it changed docsys's dev dependencies, so `uv.lock` needed `uv lock` before `just check` passed again: expect that whenever the submodule moves. Pushed (04a3c68).
 6. documentality CI green (run 46608848669).
+7. `adopt-tools` merged into `ph14-adoption` in both real checkouts and pushed (docsys df61634, documentality 178b670); CI green on both (runs 46616127316, 46616137744).
 
-After that, on the user's side: check in the editor that the sentence-per-line rule still flags a documentality file; merge `adopt-tools` into `ph14-adoption` in the real checkouts (`documentation-system`, `documentation-system/docsys`); check nothing there still references documentality commit 092e87b; run one later `copier update` to confirm it merges cleanly.
+8. Sentence-per-line rule checked in the editor on a documentality file: still flags (user, 2026-12-01).
+9. No file in `documentation-system` (nor its `docsys` submodule) references documentality commit 092e87b; it is only an ancestor on older branches, and the submodule pointer on `ph14-adoption` is df61634.
 
-Done when: both projects' `just check` passes locally and in their CI, and a `copier update` to a later tag merges cleanly.
+Moved to item 4: the `copier update` check, which needs a tag later than v0.3.0 (both projects are at v0.3.0).
+
+Done: both projects' `just check` passes locally and in their CI (2026-12-01).
+The last condition, a `copier update` to a later tag merging cleanly, moved to item 4.
 
 ## 4. Decide the `x86_64-darwin` horizon
 
@@ -62,6 +67,8 @@ Options to weigh, not settled:
 - move development of these projects off the Intel Mac.
 
 The first option is the current default; the decision belongs to the owner of the hardware, not to this repository.
+
+Carried from item 3: when the next tag after v0.3.0 exists, run `copier update` in docsys and documentality (`documentation-system`, `documentation-system/docsys`) and check it merges cleanly.
 
 ## 5. One source for the Python tool lower bounds
 
