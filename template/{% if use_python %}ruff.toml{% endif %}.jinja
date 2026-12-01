@@ -3,6 +3,11 @@
 # [tool.ruff] table in pyproject.toml, which Ruff then ignores.
 line-length = 120
 target-version = "py{{ python_min | replace('.', '') }}"
+{%- if python_exclude %}
+# The project's `python_exclude` answer (.copier-answers.yml); the editor honours it on an open file.
+extend-exclude = {{ python_exclude | tojson }}
+force-exclude = true
+{%- endif %}
 
 [lint]
 # ANN: annotations and explicit Any (ANN401). basedpyright checks them too today;

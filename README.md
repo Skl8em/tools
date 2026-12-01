@@ -63,12 +63,13 @@ A project gets:
 | `flake.nix` | template | devShell from `tools.lib.mkDevShell` |
 | `justfile` | template | `setup`, `check`, `fix` and the steps of `check` |
 | `.github/workflows/checks.yml`, or `.gitlab-ci.yml` | template | `nix develop --command just check`; which one follows the `forge` question; none when the `ci` answer is *no* |
-| `REUSE.toml` | template | the project's licence for every file without its own header |
+| `REUSE.toml` | project, from the first copy | the project's licence for every file without its own header; rendered only when absent, so a project's own licence map (several licences by path) is never replaced |
 | `.vscode/settings.json` | template | VS Code runs the `.venv` binaries |
 | `.vscode/extensions.json` | template, GitHub projects only | the extensions to recommend to contributors; a GitLab project has none, which means the owner's base stack |
 | `.zed/settings.json` | template | Zed runs the same language servers |
-| `ruff.toml`, `pyrightconfig.json`, `ty.toml` | template | Python rules (Python projects) |
-| `.markdownlint-cli2.jsonc` | template | Markdown rules (Markdown projects) |
+| `ruff.toml`, `pyrightconfig.json`, `ty.toml` | template | Python rules (Python projects); the project's exclusions come from one answer |
+| `.markdownlint-cli2.jsonc` | template | Markdown rules (Markdown projects); the project's ignores and custom rules come from its answers |
+| `project.just` | project | the project's own recipes and the `project-<step>` hooks of the gate; the template never writes it |
 | `pyproject.toml`, `src/<package>/`, `tests/test_import.py` | project | skeleton of a new package, rendered once, never updated |
 
 ## Using it in a project
@@ -101,7 +102,7 @@ The devShell runs Python 3.14, so the project must resolve and pass its tests on
 **The template replaces `.gitignore` and `justfile` wholesale.**
 They are template-owned files, and Copier has no earlier render to merge a project's own lines into at the first copy.
 `git add --all`, the next step of a new project, would stage the loss: a project whose `.gitignore` kept personal data (`*.pdf`, `*.xlsx`) out of git would commit it.
-So, for an existing project:
+So, for an existing project, first move its tool exclusions out of `pyproject.toml` and its markdownlint ignores and rules out of its own config into the answers of [the next section](#extending-the-template-from-a-project) (the template's files replace those tables), then:
 
 1. Commit or stash everything first, so that `git diff` shows only what the copy changed.
 2. Run `copier copy`, and answer *no* when it asks to overwrite a file you want to keep as it is.
@@ -112,6 +113,22 @@ So, for an existing project:
 From the first update on, the project's own lines in these files are kept: `copier update` merges three ways.
 
 Move any `[tool.ruff]`, `[tool.basedpyright]` or `[tool.ty]` table out of `pyproject.toml`: `ruff.toml`, `pyrightconfig.json` and `ty.toml` take precedence and those tables would be silently ignored.
+
+### Extending the template from a project
+
+A project never edits what it must keep across `copier update`; it uses one of these, which the template reads back:
+
+| To | Use | Where it lands |
+| --- | --- | --- |
+| skip paths in every Python tool | the `python_exclude` answer, a YAML list | `extend-exclude` in `ruff.toml`, `exclude` and `ignore` in `pyrightconfig.json`, `[src] exclude` in `ty.toml` |
+| skip Markdown files | the `markdown_exclude` answer, a list of globs | `ignores` in `.markdownlint-cli2.jsonc` |
+| add markdownlint rules of its own | the `markdown_custom_rules` answer, a list of module paths | `customRules` in `.markdownlint-cli2.jsonc` |
+| check out submodules, or the full history, in CI | the `ci_submodules` and `ci_full_history` answers | the checkout step (GitHub), `GIT_SUBMODULE_STRATEGY` and `GIT_DEPTH` (GitLab) |
+| run tests that are not a pytest suite | the `python_tests` answer *no*, and a `project-test` recipe | `just test` runs the project's recipe alone |
+| add a step to the gate, or its own recipes | `project.just` | after each of `setup`, `fix`, `lint`, `typecheck`, `test` and `licensing`, `just` runs `project-<step>` if the file defines it; a failing hook fails the gate |
+
+Change an answer with `copier update --data <name>=<value>` (or by editing `.copier-answers.yml` and running `copier update`), so the next update keeps it.
+A file the template owns (`justfile`, `flake.nix`, the CI file) can be edited too, and `copier update` merges around the edit, but an edit that the template could take as an option is better made as an option here.
 
 A project rendered with a wrong source (`_src_path: .`) is repaired by editing `_src_path` and `_commit` in `.copier-answers.yml` to the URL or absolute path and the tag it came from; it is the one hand edit that file accepts.
 
@@ -143,6 +160,13 @@ tmp=$(mktemp -d) && cp -r copier.yml template "$tmp/" \
 ```
 
 Adding a language means an entry in `byLanguage` in [`nix/dev-shell.nix`](nix/dev-shell.nix), a choice in `copier.yml`, its files in `template/`, and the tests that render them.
+
+## Pins
+
+`nix/dev-shell.nix` pins **markdownlint-cli2** itself, at the release the VS Code markdownlint extension bundles (0.23.2), not the one nixpkgs 26.05 ships (0.21.0): the editor and the gate must run one engine, or a rule flags a file in one and not the other.
+The lockfile nixpkgs builds it from is kept in `nix/markdownlint-cli2/package-lock.json`, and a test fails when the version in the Nix file, the lockfile and the binary on the PATH differ.
+To follow a new extension release, change `version`, regenerate the lockfile (`npm install --package-lock-only --ignore-scripts` in upstream's checkout of the tag), set both hashes to `lib.fakeHash` and copy the real ones from the build errors.
+The cost is a lockfile to keep by hand until nixpkgs catches up; the alternative, downgrading the extension, would leave the editor on the older engine only by a setting nobody sees.
 
 ## Decisions
 

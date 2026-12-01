@@ -8,6 +8,12 @@
   // Any is refused wherever it appears, not only when implicit.
   "reportAny": "error",
   "reportExplicitAny": "error",
+{%- if python_exclude %}
+  // The project's `python_exclude` answer (.copier-answers.yml), after pyright's own defaults,
+  // which setting `exclude` replaces.
+  "exclude": ["**/node_modules", "**/__pycache__", "**/.*"{% for path in python_exclude %}, {{ path | tojson }}{% endfor %}],
+  "ignore": {{ python_exclude | tojson }},
+{%- endif %}
   "venvPath": ".",
   "venv": ".venv"
 }

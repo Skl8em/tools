@@ -12,6 +12,15 @@ jobs:
     steps:
       # Actions are pinned by commit: a tag can be moved, a commit cannot.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+{%- if ci_submodules or ci_full_history %}
+        with:
+{%- if ci_submodules %}
+          submodules: true
+{%- endif %}
+{%- if ci_full_history %}
+          fetch-depth: 0 # a check reads old commits
+{%- endif %}
+{%- endif %}
       # Upstream Nix, with flakes enabled.
       - uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
       # Two steps so the step timings separate fetching/building the devShell

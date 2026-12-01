@@ -11,3 +11,9 @@ python-version = "{{ python_min }}"
 [rules]
 # Every rule, those off by default included (unsound-return-statement catches an Any returned).
 all = "error"
+{%- if python_exclude %}
+
+[src]
+# The project's `python_exclude` answer (.copier-answers.yml).
+exclude = {{ python_exclude | tojson }}
+{%- endif %}

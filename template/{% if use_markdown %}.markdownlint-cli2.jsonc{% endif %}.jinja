@@ -11,5 +11,9 @@
   },
   // Every Markdown file git does not ignore (so not .venv's).
   "globs": ["**/*.md"],
-  "gitignore": true
+  "gitignore": true{% if markdown_exclude %},
+  // The project's `markdown_exclude` answer (.copier-answers.yml).
+  "ignores": {{ markdown_exclude | tojson }}{% endif %}{% if markdown_custom_rules %},
+  // The project's `markdown_custom_rules` answer (.copier-answers.yml).
+  "customRules": {{ markdown_custom_rules | tojson }}{% endif %}
 }

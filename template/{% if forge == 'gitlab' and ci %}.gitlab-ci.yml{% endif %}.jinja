@@ -6,6 +6,12 @@
 image: nixos/nix@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470
 
 variables:
+{%- if ci_submodules %}
+  GIT_SUBMODULE_STRATEGY: recursive
+{%- endif %}
+{%- if ci_full_history %}
+  GIT_DEPTH: "0"
+{%- endif %}
   # Flakes are off by default in the image. The build sandbox needs user namespaces,
   # which a shared runner's container does not grant.
   NIX_CONFIG: |

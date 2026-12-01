@@ -7,6 +7,7 @@ a project will run them: `nix develop --command just test`.
 import ast
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -369,7 +370,8 @@ def python_tool_bounds(requirements: list[str]) -> dict[str, str]:
 
 
 def test_the_python_tool_lower_bounds_are_the_same_here_and_in_the_template() -> None:
-    justfile = (ROOT / "template/justfile.jinja").read_text()
+    # The `{% if python_tests %}` around pytest is a tag, not a requirement.
+    justfile = re.sub(r"\{%.*?%\}", "", (ROOT / "template/justfile.jinja").read_text())
     added = [line.split() for line in justfile.splitlines() if line.strip().startswith("uv add --dev ")]
     assert len(added) == 1
     template_bounds = python_tool_bounds([word.strip('"') for word in added[0][3:]])
@@ -483,6 +485,109 @@ def test_existing_pyproject_is_never_overwritten(template: Path, tmp_path: Path)
     assert pyproject.read_text() == '[project]\nname = "mine"\n'
 
 
+def test_existing_licensing_file_is_never_overwritten(template: Path, tmp_path: Path) -> None:
+    """A project's licence map (several licences by path) is its own: the template renders one only when absent."""
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "REUSE.toml").write_text("version = 1\n# mine\n")
+    rendered(template, project, {**BASE_ANSWERS, "languages": ["markdown"]})
+    assert (project / "REUSE.toml").read_text() == "version = 1\n# mine\n"
+
+
+def test_python_exclusions_are_one_answer_read_by_every_python_tool(template: Path, tmp_path: Path) -> None:
+    answers: Answers = {**BASE_ANSWERS, "languages": ["python"], "python_exclude": ["legacy", "scripts"]}
+    project = rendered(template, tmp_path / "project", answers)
+    ruff = tomllib.loads((project / "ruff.toml").read_text())
+    assert ruff["extend-exclude"] == ["legacy", "scripts"]
+    assert ruff["force-exclude"] is True
+    pyright = load_jsonc(project / "pyrightconfig.json")
+    assert is_mapping(pyright)
+    assert pyright["exclude"] == ["**/node_modules", "**/__pycache__", "**/.*", "legacy", "scripts"]
+    assert pyright["ignore"] == ["legacy", "scripts"]
+    assert tomllib.loads((project / "ty.toml").read_text())["src"]["exclude"] == ["legacy", "scripts"]
+
+
+def test_no_python_exclusion_renders_no_exclusion_key(template: Path, tmp_path: Path) -> None:
+    project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["python"]})
+    assert "extend-exclude" not in (project / "ruff.toml").read_text()
+    assert "src" not in tomllib.loads((project / "ty.toml").read_text())
+    pyright = load_jsonc(project / "pyrightconfig.json")
+    assert is_mapping(pyright)
+    assert "exclude" not in pyright
+    assert "ignore" not in pyright
+
+
+def test_markdown_exclusions_and_custom_rules_are_answers(template: Path, tmp_path: Path) -> None:
+    answers: Answers = {
+        **BASE_ANSWERS,
+        "languages": ["markdown"],
+        "markdown_exclude": ["theorising/**", "docsys/**"],
+        "markdown_custom_rules": ["./docsys/rule.js"],
+    }
+    project = rendered(template, tmp_path / "project", answers)
+    config = load_jsonc(project / ".markdownlint-cli2.jsonc")
+    assert is_mapping(config)
+    assert config["ignores"] == ["theorising/**", "docsys/**"]
+    assert config["customRules"] == ["./docsys/rule.js"]
+
+
+def test_no_markdown_exclusion_or_custom_rule_renders_neither_key(template: Path, tmp_path: Path) -> None:
+    project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["markdown"]})
+    config = load_jsonc(project / ".markdownlint-cli2.jsonc")
+    assert is_mapping(config)
+    assert "ignores" not in config
+    assert "customRules" not in config
+
+
+def test_a_python_project_ignores_the_caches_of_its_tools(template: Path, tmp_path: Path) -> None:
+    project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["python"]})
+    ignored = (project / ".gitignore").read_text().splitlines()
+    assert {".pytest_cache/", ".ruff_cache/", "*.py[cod]"} <= set(ignored)
+
+
+def test_ci_checks_out_submodules_and_full_history_only_when_asked(template: Path, tmp_path: Path) -> None:
+    default = rendered(template, tmp_path / "default", {**BASE_ANSWERS, "languages": ["markdown"]})
+    workflow = (default / ".github/workflows/checks.yml").read_text()
+    assert "submodules" not in workflow
+    assert "fetch-depth" not in workflow
+    asked: Answers = {**BASE_ANSWERS, "languages": ["markdown"], "ci_submodules": True, "ci_full_history": True}
+    github = rendered(template, tmp_path / "github", asked)
+    workflow = (github / ".github/workflows/checks.yml").read_text()
+    assert "submodules: true" in workflow
+    assert "fetch-depth: 0" in workflow
+    gitlab = rendered(template, tmp_path / "gitlab", {**asked, "forge": "gitlab"})
+    pipeline = (gitlab / ".gitlab-ci.yml").read_text()
+    assert "GIT_SUBMODULE_STRATEGY: recursive" in pipeline
+    assert 'GIT_DEPTH: "0"' in pipeline
+
+
+def test_a_project_without_a_pytest_suite_gets_a_justfile_without_pytest(template: Path, tmp_path: Path) -> None:
+    answers: Answers = {**BASE_ANSWERS, "languages": ["python"], "python_tests": False}
+    recipes = (rendered(template, tmp_path / "project", answers) / "justfile").read_text()
+    assert "pytest" not in recipes
+    assert "ty check" in recipes
+
+
+def test_a_project_hooks_into_the_gate_from_a_file_the_template_never_writes(template: Path, tmp_path: Path) -> None:
+    project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["markdown"]})
+    (project / "README.md").write_text("# Example\n\nA project.\n")
+    assert "project.just" not in files_under(project)
+    plain = run(["just", "lint"], cwd=project)
+    assert plain.returncode == 0, output(plain)
+    (project / "project.just").write_text("project-lint:\n    @echo HOOK-RAN-AFTER-LINT\n")
+    hooked = run(["just", "lint"], cwd=project)
+    assert hooked.returncode == 0, output(hooked)
+    assert "HOOK-RAN-AFTER-LINT" in output(hooked)
+
+
+def test_a_failing_project_hook_fails_the_gate(template: Path, tmp_path: Path) -> None:
+    project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["markdown"]})
+    (project / "README.md").write_text("# Example\n\nA project.\n")
+    (project / "project.just").write_text("project-licensing:\n    @exit 3\n")
+    result = run(["just", "licensing"], cwd=project)
+    assert result.returncode != 0
+
+
 @pytest.mark.parametrize("missing", ["project_name", "copyright_holder", "tools_flake"])
 def test_a_required_answer_without_default_fails_the_copy(template: Path, tmp_path: Path, missing: str) -> None:
     answers = {key: value for key, value in BASE_ANSWERS.items() if key != missing}
@@ -540,7 +645,13 @@ def test_update_merges_a_new_template_version_into_local_edits(template: Path, t
     source = tmp_path / "template-repository"
     shutil.copytree(template, source)
     git_commit_all(source, "v0.1.0")
-    answers: Answers = {**BASE_ANSWERS, "languages": ["python", "markdown"], "python_skeleton": True}
+    answers: Answers = {
+        **BASE_ANSWERS,
+        "languages": ["python", "markdown"],
+        "python_skeleton": True,
+        "python_exclude": ["legacy"],
+        "markdown_custom_rules": ["./rule.js"],
+    }
     project = rendered(source, tmp_path / "project", answers)
     pyproject = (project / "pyproject.toml").read_text()
     # The project edits a template-owned file, and deletes a skeleton file it owns.
@@ -564,9 +675,22 @@ def test_update_merges_a_new_template_version_into_local_edits(template: Path, t
     assert result.returncode == 0, output(result)
     assert "line-length = 100" in (project / "ruff.toml").read_text()
     assert "local-cache/" in (project / ".gitignore").read_text()
+    assert 'extend-exclude = ["legacy"]' in (project / "ruff.toml").read_text()
+    assert "./rule.js" in (project / ".markdownlint-cli2.jsonc").read_text()
     assert not (project / "tests/test_import.py").exists()
     assert (project / "pyproject.toml").read_text() == pyproject
     assert "_commit: v0.2.0" in (project / ".copier-answers.yml").read_text()
+
+
+def test_the_devshell_markdownlint_is_the_release_pinned_in_nix_and_in_its_lockfile() -> None:
+    """The editor extension bundles one markdownlint-cli2: the gate must run that one (README, 'Pins')."""
+    pinned = re.search(r'version = "([0-9.]+)";', (ROOT / "nix/dev-shell.nix").read_text())
+    assert pinned is not None
+    lockfile: object = json.loads((ROOT / "nix/markdownlint-cli2/package-lock.json").read_text())  # pyright: ignore[reportAny]
+    assert is_mapping(lockfile)
+    assert lockfile["version"] == pinned.group(1)
+    banner = run(["markdownlint-cli2", "--help"], cwd=ROOT)
+    assert f"markdownlint-cli2 v{pinned.group(1)} " in output(banner)
 
 
 def test_mkdevshell_refuses_an_unknown_language(tools_flake: str, tmp_path: Path) -> None:

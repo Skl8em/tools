@@ -7,8 +7,10 @@ _min_copier_version: "9.15"
 # The Python skeleton belongs to the project from the moment it is created:
 # rendered on the first copy, never touched by an update, never written over an
 # existing file.
+# Owned by the project from the first copy: it extends them, the template never rewrites them.
 _skip_if_exists:
   - pyproject.toml
+  - REUSE.toml
 # Setting `_exclude` replaces copier's defaults, so the ones a template must keep are listed again.
 _exclude:
   - ".DS_Store"
@@ -93,6 +95,42 @@ ci:
   type: bool
   help: Run the gate (`just check`) in CI? Answer no when it cannot run on a runner, e.g. tests that need data which must not leave your machine
   default: true
+
+python_tests:
+  type: bool
+  help: Does the project have a pytest suite? Answer no when its tests run another way (hook it into `just test` from project.just)
+  default: true
+  when: "{{ use_python }}"
+
+python_exclude:
+  type: yaml
+  help: Paths the Python tools (ruff, basedpyright, ty) skip, as a YAML list, e.g. [legacy, vendor]
+  default: []
+  when: "{{ use_python }}"
+
+markdown_exclude:
+  type: yaml
+  help: Globs markdownlint skips, as a YAML list, e.g. ["theorising/**", "vendor/**"]
+  default: []
+  when: "{{ use_markdown }}"
+
+markdown_custom_rules:
+  type: yaml
+  help: Custom markdownlint rule modules, as a YAML list of paths, e.g. ["./rules/sentence-per-line.js"]
+  default: []
+  when: "{{ use_markdown }}"
+
+ci_submodules:
+  type: bool
+  help: Does CI need the project's git submodules checked out?
+  default: false
+  when: "{{ ci }}"
+
+ci_full_history:
+  type: bool
+  help: Does CI need the full git history, not a shallow clone (a check that reads old commits)?
+  default: false
+  when: "{{ ci }}"
 
 tools_flake:
   type: str
