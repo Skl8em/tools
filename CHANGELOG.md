@@ -18,6 +18,8 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+## [0.4.0] - 2026-12-01
+
 ### Breaking
 
 - The gate checks Semantic Line Breaks: a new markdownlint rule, `sembr-sentence-end`, on by default, flags two sentences on one line and a break inside a hyphenated word.
