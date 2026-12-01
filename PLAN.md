@@ -69,7 +69,7 @@ Done: `9e02f1a`, CI green on `x86_64-linux` (run 46678268370) and `just check` g
 Cost: two toolchains that can drift, and CI never tests the `x86_64-darwin` one, so `just check` on the Intel Mac is its only gate.
 nixpkgs supports a release for about seven months [to verify], so 26.05's tools stop receiving fixes around the end of December 2026.
 
-Carried from item 3: when the next tag after v0.3.0 exists, run `copier update` in docsys and documentality (`documentation-system`, `documentation-system/docsys`) and check it merges cleanly.
+Carried from item 3: `copier update` to v0.4.0 merged cleanly in documentality (item 8); docsys (`documentation-system/docsys`, still v0.3.0) is left, and item 3's last condition is met when it does too.
 
 ## 5. One source for the Python tool lower bounds
 
@@ -102,7 +102,10 @@ First pilot results: [markdown linter proposal](docs/proposals/markdown-linter-s
   The sentence fixture (`docs/proposals/sentence-fixture`, 41 cases) is the specification, run by `tests/test_sentence_rule.py`; the rule gets all 41 right.
   This repository's Markdown had 8 lines to split, now split.
   Not done: a fixer (insert-only), and the owner's confirmation of the verdicts the proposal still lists as "proposed, to confirm" (among them bracketed asides tolerated on one line); to flip one, rename its case file.
-  Check before any project adopts the next tag: documentation-system keeps its own, stricter rule, so it must set `markdown_rules: {sembr-sentence-end: false}` or accept 36 findings (23 bold lead-ins, 8 sentences before a code span, 5 real two-sentence lines its rule misses).
+  Released as v0.4.0 (2026-12-01, tag and CI green).
+  documentality (`documentation-system`) took it by `copier update` from v0.3.0, which merged cleanly and re-renders to nothing: branch `adopt-tools-0.4`, commit 26568b0, not pushed.
+  Its strict rule is dropped; 29 lines in 15 open files were split, and four sealed records (ADR-023, ADR-025, `ulid-identifiers.md`, `phase-10-schema/README.md`) are excluded because a split would break their seals.
+  Left to the owner there: its ADR-021 still says "one sentence per line", which the gate no longer enforces; superseding it is that project's decision.
 - Semantic versioning: done 2026-12-01.
   The definition of "breaking", the numbering and the release steps are in README "Versioning"; the format is `CHANGELOG.md`; `tests/test_versioning.py` checks tag form, one change-log section per tag, and that a removed or default-less question is declared breaking.
   The `v0.1.0` tag follows the rules.
