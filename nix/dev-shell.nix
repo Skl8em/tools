@@ -1,8 +1,8 @@
 # The devShell a project gets from this repository: the tools of the languages
-# it declares, at the versions this flake's nixpkgs pins. A project's flake calls
+# it declares, at the versions this flake's nixpkgs pins (26.05 on x86_64-darwin, 26.11 elsewhere: see flake.nix). A project's flake calls
 # `tools.lib.mkDevShell { inherit system; languages = [ ... ]; }`, so bumping the
 # `tools` input in its flake.lock is the one way its tool versions change.
-{ nixpkgs }:
+{ nixpkgsFor }:
 {
   system,
   languages,
@@ -10,14 +10,14 @@
   packages ? [ ],
 }:
 let
-  pkgs = nixpkgs.legacyPackages.${system};
+  pkgs = (nixpkgsFor system).legacyPackages.${system};
   inherit (pkgs) lib;
   # The newest Python nixpkgs ships, not `python3` (whatever the release defaults to): development
   # runs on it, and CI runners can test older ones down to a project's `python_min`.
   python = pkgs.python314;
 
   # markdownlint-cli2 at the release the VS Code markdownlint extension bundles, which is newer
-  # than nixpkgs 26.05's (0.21.0): the editor and the gate must run the same engine, or a rule
+  # than nixpkgs 26.05's (0.21.0) and older than 26.11's (0.24.2): the editor and the gate must run the same engine, or a rule
   # can flag a file in one and not the other. nixpkgs builds it from a lockfile of its own, so the
   # one for this release is kept here (nix/markdownlint-cli2/package-lock.json, generated with
   # `npm install --package-lock-only` in upstream's checkout). To follow a new extension release:

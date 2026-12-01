@@ -32,4 +32,4 @@ Decided before this repository: the owner's Intel Mac is being migrated to NixOS
 
 Here:
 
-- [ ] [PLAN](PLAN.md) step 4 leaves the choice open; the owner's direction is its third option (development moves off `x86_64-darwin`, by migrating the machine itself). Record it there when the migration date is known, and follow 26.11 once the machine runs Linux.
+- [ ] [PLAN](PLAN.md) step 4 chose a bridge (2026-12-01): `x86_64-darwin` keeps a 26.05 input, the rest follow 26.11. The owner's direction is still to migrate the machine itself to Linux: record the date in PLAN item 4 when known, and move `nixpkgs` to 26.11 and delete `nixpkgs-current` once the machine runs Linux.

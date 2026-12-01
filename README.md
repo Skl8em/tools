@@ -164,7 +164,7 @@ Adding a language means an entry in `byLanguage` in [`nix/dev-shell.nix`](nix/de
 
 ## Pins
 
-`nix/dev-shell.nix` pins **markdownlint-cli2** itself, at the release the VS Code markdownlint extension bundles (0.23.2), not the one nixpkgs 26.05 ships (0.21.0): the editor and the gate must run one engine, or a rule flags a file in one and not the other.
+`nix/dev-shell.nix` pins **markdownlint-cli2** itself, at the release the VS Code markdownlint extension bundles (0.23.2), not the one nixpkgs ships (0.21.0 in 26.05, 0.24.2 in 26.11): the editor and the gate must run one engine, or a rule flags a file in one and not the other.
 The lockfile nixpkgs builds it from is kept in `nix/markdownlint-cli2/package-lock.json`, and a test fails when the version in the Nix file, the lockfile and the binary on the PATH differ.
 To follow a new extension release, change `version`, regenerate the lockfile (`npm install --package-lock-only --ignore-scripts` in upstream's checkout of the tag), set both hashes to `lib.fakeHash` and copy the real ones from the build errors.
 The cost is a lockfile to keep by hand until nixpkgs catches up; the alternative, downgrading the extension, would leave the editor on the older engine only by a setting nobody sees.
@@ -176,8 +176,10 @@ Decisions taken outside this repository that it must follow are in [UPSTREAM-DEC
 - **[ANCHOR]** Configuration is distributed as a Copier template and the toolchain as a Nix flake, both versioned together in this repository.
   A dedicated Python package with its own CLI was rejected: it would re-implement copy, update and the three-way merge.
   Runtime inheritance (`extend` pointing outside the project) was rejected: configuration must live in the project.
-- **[ANCHOR]** nixpkgs is pinned to `nixos-26.05`, the last release that supports `x86_64-darwin`.
-  From 26.11 on, an Intel Mac can no longer follow nixpkgs updates; the pin can stay, but its tools will age.
+- **[ANCHOR]** nixpkgs follows `nixos-26.11`, except on `x86_64-darwin`, which stays on `nixos-26.05`, the last release that supports it (`nixpkgsFor` in `flake.nix` chooses between the `nixpkgs` input, on 26.05, and `nixpkgs-current`, on 26.11).
+  The input named `nixpkgs` must stay on a release that supports every system: `nix develop` takes its bash from it, and on an Intel Mac a 26.11 one makes it fall back to macOS's bash 3.2, which cannot read the shell it builds.
+  The cost is two toolchains that can drift: a gate green on one can fail on the other, and CI (`x86_64-linux`) never runs the Intel Mac's.
+  Exit: delete `nixpkgs-current` and `nixpkgsFor`, and move `nixpkgs` to 26.11, once no project is developed on an Intel Mac (the owner's machine is being migrated to NixOS).
 - Copier (MIT) and most current tools are permissively licensed, not GPL; no GPL alternative of similar scope was found.
 - Upstream Nix in CI (`cachix/install-nix-action`), not a vendor distribution; actions are pinned by commit.
 - **[ANCHOR]** Python type checking: basedpyright (strict, `reportAny`) and ty (`all = "error"`) both run and both are gates, in `just check` and side by side in the editors; ruff's `ANN` rules check annotations so that they outlive basedpyright (owner's record 0003, 2026-11-02).

@@ -60,13 +60,10 @@ The last condition, a `copier update` to a later tag merging cleanly, moved to i
 ## 4. Decide the `x86_64-darwin` horizon
 
 nixpkgs 26.11 is due at the end of November 2026 and drops `x86_64-darwin`, the architecture of the machine this was developed on.
-Options to weigh, not settled:
-
-- keep `nixos-26.05` and let the tools age, bumping them through overlays only when needed;
-- follow 26.11 on Linux and Apple Silicon, and keep a 26.05 input for `x86_64-darwin` only, at the cost of two toolchains that can drift;
-- move development of these projects off the Intel Mac.
-
-The first option is the current default; the decision belongs to the owner of the hardware, not to this repository.
+Decided 2026-12-01 (owner): `x86_64-darwin` alone keeps a `nixos-26.05` input; every other system follows `nixos-26.11` (input `nixpkgs-current`; `nixpkgs` itself must stay on 26.05, or `nix develop` breaks on the Intel Mac).
+It is a bridge: the owner's direction ([UPSTREAM-DECISIONS](UPSTREAM-DECISIONS.md) D5) is to migrate the Intel Mac to NixOS, and `nixpkgs-current` replaces `nixpkgs` when that is done.
+Cost: two toolchains that can drift, and CI never tests the `x86_64-darwin` one, so `just check` on the Intel Mac is its only gate.
+nixpkgs supports a release for about seven months [to verify], so 26.05's tools stop receiving fixes around the end of December 2026.
 
 Carried from item 3: when the next tag after v0.3.0 exists, run `copier update` in docsys and documentality (`documentation-system`, `documentation-system/docsys`) and check it merges cleanly.
 
