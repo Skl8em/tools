@@ -20,7 +20,7 @@ import pytest
 
 ROOT: Final = Path(__file__).resolve().parent.parent
 
-Answers = dict[str, str | bool | list[str]]
+Answers = dict[str, str | bool | list[str] | dict[str, bool | dict[str, bool]]]
 
 BASE_ANSWERS: Final[Answers] = {
     "project_name": "example-project",
@@ -529,6 +529,19 @@ def test_markdown_exclusions_and_custom_rules_are_answers(template: Path, tmp_pa
     assert is_mapping(config)
     assert config["ignores"] == ["theorising/**", "docsys/**"]
     assert config["customRules"] == ["./docsys/rule.js"]
+
+
+def test_markdown_rules_are_an_answer_merged_over_the_templates(template: Path, tmp_path: Path) -> None:
+    answers: Answers = {**BASE_ANSWERS, "languages": ["markdown"], "markdown_rules": {"MD033": False, "MD013": True}}
+    project = rendered(template, tmp_path / "project", answers)
+    config = load_jsonc(project / ".markdownlint-cli2.jsonc")
+    assert is_mapping(config)
+    rules = config["config"]
+    assert is_mapping(rules)
+    assert rules["MD033"] is False
+    assert rules["MD013"] is True  # the project's answer wins over the template's
+    assert rules["default"] is True
+    assert rules["MD024"] == {"siblings_only": True}
 
 
 def test_no_markdown_exclusion_or_custom_rule_renders_neither_key(template: Path, tmp_path: Path) -> None:

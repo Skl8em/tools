@@ -114,6 +114,12 @@ markdown_exclude:
   default: []
   when: "{{ use_markdown }}"
 
+markdown_rules:
+  type: yaml
+  help: "markdownlint rules the project sets or overrides, as a YAML mapping, e.g. {MD033: false}"
+  default: {}
+  when: "{{ use_markdown }}"
+
 markdown_custom_rules:
   type: yaml
   help: Custom markdownlint rule modules, as a YAML list of paths, e.g. ["./rules/sentence-per-line.js"]

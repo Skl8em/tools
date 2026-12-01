@@ -102,7 +102,7 @@ The devShell runs Python 3.14, so the project must resolve and pass its tests on
 **The template replaces `.gitignore` and `justfile` wholesale.**
 They are template-owned files, and Copier has no earlier render to merge a project's own lines into at the first copy.
 `git add --all`, the next step of a new project, would stage the loss: a project whose `.gitignore` kept personal data (`*.pdf`, `*.xlsx`) out of git would commit it.
-So, for an existing project, first move its tool exclusions out of `pyproject.toml` and its markdownlint ignores and rules out of its own config into the answers of [the next section](#extending-the-template-from-a-project) (the template's files replace those tables), then:
+So, for an existing project, first move its tool exclusions out of `pyproject.toml` and its markdownlint ignores and rules out of its own config into the answers of [the next section](#extending-the-template-from-a-project) (the template's files replace those tables), then, in order:
 
 1. Commit or stash everything first, so that `git diff` shows only what the copy changed.
 2. Run `copier copy`, and answer *no* when it asks to overwrite a file you want to keep as it is.
@@ -122,6 +122,7 @@ A project never edits what it must keep across `copier update`; it uses one of t
 | --- | --- | --- |
 | skip paths in every Python tool | the `python_exclude` answer, a YAML list | `extend-exclude` in `ruff.toml`, `exclude` and `ignore` in `pyrightconfig.json`, `[src] exclude` in `ty.toml` |
 | skip Markdown files | the `markdown_exclude` answer, a list of globs | `ignores` in `.markdownlint-cli2.jsonc` |
+| set or override markdownlint rules | the `markdown_rules` answer, a YAML mapping such as `{MD033: false}` | `config` in `.markdownlint-cli2.jsonc`, over the template's own rules |
 | add markdownlint rules of its own | the `markdown_custom_rules` answer, a list of module paths | `customRules` in `.markdownlint-cli2.jsonc` |
 | check out submodules, or the full history, in CI | the `ci_submodules` and `ci_full_history` answers | the checkout step (GitHub), `GIT_SUBMODULE_STRATEGY` and `GIT_DEPTH` (GitLab) |
 | run tests that are not a pytest suite | the `python_tests` answer *no*, and a `project-test` recipe | `just test` runs the project's recipe alone |
