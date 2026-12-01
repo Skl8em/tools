@@ -51,7 +51,6 @@ Subplan of 2026-12-01, steps 1 to 9 done (v0.3.0 tagged; the scratch clones `doc
    Pushed (04a3c68).
 6. documentality CI green (run 46608848669).
 7. `adopt-tools` merged into `ph14-adoption` in both real checkouts and pushed (docsys df61634, documentality 178b670); CI green on both (runs 46616127316, 46616137744).
-
 8. Sentence-per-line rule checked in the editor on a documentality file: still flags (user, 2026-12-01).
 9. No file in `documentation-system` (nor its `docsys` submodule) references documentality commit 092e87b; it is only an ancestor on older branches, and the submodule pointer on `ph14-adoption` is df61634.
 
@@ -107,7 +106,7 @@ First pilot results: [markdown linter proposal](docs/proposals/markdown-linter-s
   Released as v0.4.0 (2026-12-01, tag and CI green).
   documentality (`documentation-system`) took it by `copier update` from v0.3.0, which merged cleanly and re-renders to nothing: branch `adopt-tools-0.4`, commit 26568b0, not pushed.
   Its strict rule is dropped; 29 lines in 15 open files were split, and four sealed records (ADR-023, ADR-025, `ulid-identifiers.md`, `phase-10-schema/README.md`) are excluded because a split would break their seals.
-  Left to the owner there: its ADR-021 still says "one sentence per line", which the gate no longer enforces; superseding it is that project's decision.
+  Left to the owner there: its ADR-021 still says "one sentence per line", which the gate no longer enforces; superseding it is that project's decision, recorded as open point 7 of its phase 14 (`phases/rush-to-mvp/phase-14-adoption/open-points.md`).
 - Semantic versioning: done 2026-12-01.
   The definition of "breaking", the numbering and the release steps are in README "Versioning"; the format is `CHANGELOG.md`; `tests/test_versioning.py` checks tag form, one change-log section per tag, and that a removed or default-less question is declared breaking.
   The `v0.1.0` tag follows the rules.
