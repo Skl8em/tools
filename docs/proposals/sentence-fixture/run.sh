@@ -18,8 +18,8 @@ run() {
 
 case "$tool" in
 rumdl)
-  # Pinned here; the version is part of the result.
-  flagged() { run uvx rumdl@0.3.9 check --config "$here/rumdl.toml" "$1"; }
+  # The version is part of the result: RUMDL_VERSION, default 0.3.9.
+  flagged() { run uvx rumdl@"${RUMDL_VERSION:-0.3.9}" check --config "$here/rumdl.toml" "$1"; }
   ;;
 markdownlint)
   rule=${2:?path to the rule file (documentation-system: docsys/src/docsys/markdownlint/sentence-per-line.js)}

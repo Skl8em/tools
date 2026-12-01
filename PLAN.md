@@ -81,8 +81,10 @@ To take a tool release, run `uv lock --upgrade-package <tool>` here, then `just 
 
 ## 6. Evaluate rumdl
 
-See [known gaps](README.md#known-gaps): it could give Zed Markdown diagnostics and remove the engine mismatch with the VS Code extension.
-Evaluate against markdownlint-cli2 on a real project's documentation: same findings, same fixes, one binary pinned by the devShell for CLI and editor alike.
+Done 2026-12-01: not adopted (README "Known gaps"; the proposal, section "rumdl, evaluated").
+Neither sentence mode of rumdl 0.3.10 expresses the convention (11 and 13 of 41 fixture cases wrong), it reports 47 findings where markdownlint-cli2 reports none, and the toolchains pin three versions of it.
+Left open: Zed has no Markdown diagnostics; editor behaviour of rumdl was not tested (no editor in the session).
+Reopen when rumdl gains an insert-only sentence-end check or a custom-rule API; the fixture is the test, and an upstream issue with the failing cases is the route (not filed: the owner's call).
 
 ## 7. Further languages, when a project needs them
 

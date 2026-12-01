@@ -139,6 +139,26 @@ Fixture, extended to 41 cases (rule 9 added): 0 wrong, run by `tests/test_senten
 On the documentation-system corpus (121 linted files, copy): 36 findings in 19 files, none a false positive on inspection: 23 follow a bold lead-in or a bold sentence (the verdict decided with the owner), 8 a sentence followed by a code span, 5 two sentences on one line that documentation-system's rule misses (its decimal heuristic skips `06–10.` and `T2.`).
 So the rule is stricter than documentation-system's on sentence ends, and looser on mid-sentence breaks, which it allows.
 
+## rumdl, evaluated (PLAN item 6)
+
+Date: 2026-12-01.
+Versions: 0.3.10 (upstream, via `uvx`), 0.3.5 (nixpkgs 26.11), 0.1.94 (nixpkgs 26.05, so the Intel Mac); the fixture was run on the first two, with the same result.
+Criterion, from the plan: the same findings and fixes as markdownlint-cli2, and one binary pinned by the devShell for the command line and the editor.
+
+| Question | Result |
+| --- | --- |
+| Does a rumdl mode express the convention (SemBr rule 4, no more)? | No. `sentence-per-line`: 11 of 41 fixture cases wrong, all false positives, because it flags any break inside a sentence. `semantic-line-breaks`: 13 of 41, with a miss (the bold lead-in), because it checks a normal form that clause breaks violate. |
+| Same findings on a real corpus? | No. documentality (120 files, shared rules only, MD013, MD033 and MD060 off): markdownlint-cli2 0, rumdl 47 in 8 files. MD051 20 (GitHub line anchors such as `#L27-L33`, valid on GitHub, flagged as missing fragments), MD076 19 (list-item spacing, no markdownlint counterpart), MD057 8 (relative links that do not exist, some being template placeholders). |
+| Same fixes? | No, from the first pilot: its fixers join lines and rewrite 926 lines in 57 files, and the corpus holds sealed records a rewrite would break. |
+| One pinned binary? | Not today: three versions across the toolchains this repository supports (0.1.94, 0.3.5, 0.3.10). |
+| Editor | Not tested: the sessions that ran this have no editor. VS Code bundling and Zed support remain to verify. |
+
+Reading: rumdl is faster (45 ms for the 120 files in this run; markdownlint-cli2 took 2 to 3 s in the first pilot, not re-measured) and has a language server, but it cannot replace the markdownlint-cli2 and rule pair on this convention, and it would add findings nobody asked for.
+Zed still gets no Markdown diagnostics; that is the one gap left open.
+
+What would change the verdict: an insert-only sentence-end check (SemBr rule 4) or a custom-rule API in rumdl; the fixture is the test, and an upstream issue with the failing cases attached is the route.
+Not filed: it speaks for the owner on a public tracker.
+
 ## Next test
 
 Done above for English (documentation-system).

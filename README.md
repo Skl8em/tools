@@ -278,7 +278,10 @@ Decisions taken outside this repository that it must follow are in [UPSTREAM-DEC
 ## Known gaps
 
 - The VS Code markdownlint extension bundles its own markdownlint engine, which can be newer than the CLI the devShell pins; Zed has no markdownlint integration here.
-  [rumdl](https://github.com/rvben/rumdl) (Rust, MIT, has a language server) could close both gaps: worth evaluating.
+  [rumdl](https://github.com/rvben/rumdl) (Rust, MIT, has a language server) could close both gaps, and was evaluated on 2026-12-01 (rumdl 0.3.10): not adopted.
+  Neither of its sentence modes expresses the line-break convention (11 and 13 of 41 fixture cases wrong), and it reports 47 findings on a corpus where markdownlint-cli2 reports none.
+  The pins are the markdownlint-cli2 version the editor extension bundles, and the template's own rule.
+  Reasons and what would change the verdict: [the proposal](docs/proposals/markdown-linter-summary.md), section "rumdl, evaluated".
 - ty does not yet catch an implicit `Any` entering at an untyped boundary (`json.loads`) and spreading through variables and arguments; basedpyright does, which is why both run.
   Measured with ty 0.0.95 and basedpyright 1.40.2.
 - `.venv` links to the devShell's interpreter in the Nix store; after `nix-collect-garbage`, re-run `just setup`.
