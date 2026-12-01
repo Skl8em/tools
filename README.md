@@ -162,6 +162,41 @@ tmp=$(mktemp -d) && cp -r copier.yml template "$tmp/" \
 
 Adding a language means an entry in `byLanguage` in [`nix/dev-shell.nix`](nix/dev-shell.nix), a choice in `copier.yml`, its files in `template/`, and the tests that render them.
 
+## Line breaks
+
+Markdown is written with [Semantic Line Breaks](https://sembr.org/) ([specification](https://github.com/sembr/specification), SemBr): a line break after each substantial unit of thought, which Markdown renders as a space, so the page does not change.
+A change to one sentence or clause then shows in git as a change to one line, not a reflowed paragraph.
+
+The gate enforces what a machine can check, and no more.
+The rule is `markdownlint-rules/sembr-sentence-end.cjs`, a markdownlint rule the template renders into every Markdown project and switches on (`sembr-sentence-end`, also `SEMBR001`):
+
+| SemBr rule | Strength | Enforced |
+| --- | --- | --- |
+| 4: a break after each sentence (`.` `!` `?`) | MUST | yes: two sentences on one line are flagged |
+| 9: no break inside a hyphenated word | MUST NOT | yes |
+| 5, 6, 8: breaks after clauses and list items | SHOULD / MAY | no: the author's choice, and a sentence split over several lines is fine |
+| 12: lines of at most 80 characters | RECOMMENDED | no: MD013 stays off, since a line is as long as its sentence |
+
+What decides a case is the sentence fixture, [docs/proposals/sentence-fixture](docs/proposals/sentence-fixture): one file per case, and the file name is the verdict (`accept-*` raises no finding, `flag-*` raises one).
+`tests/test_sentence_rule.py` runs the rule over all of them, so a change to the convention is a change to a case first.
+Any other engine is judged by the same cases (PLAN item 6).
+
+Where the convention goes beyond or below the SemBr text, on purpose:
+
+- A sentence in brackets, `(...)` or `[Medium confidence: ...]`, may follow another sentence on the same line: an aside is not a unit of thought of its own, and flagging it makes an error list nobody trusts.
+- A bold lead-in, `**Title.** Rest`, is two sentences: break after the title.
+- Sentence ends are found by a heuristic: English, French and German abbreviations, initials (`J. Smith`, `z. B.`) and numbers do not end a sentence.
+  It prefers a miss to a false positive, so a sentence ending in a single capital letter or a number (`plan B. Then`) is not flagged.
+- Code blocks, tables, headings and front matter are not read; code spans and link text are masked.
+
+A project that keeps its own rule, or does not want this one, turns it off in `.copier-answers.yml`:
+
+```yaml
+markdown_rules: {sembr-sentence-end: false}
+```
+
+There is no fixer yet: it would only insert breaks, never join lines, so that it stays idempotent and never undoes an author's clause break.
+
 ## Versioning
 
 Releases are annotated git tags `vMAJOR.MINOR.PATCH`, numbered after [Semantic Versioning 2.0.0](https://semver.org/), and described in [CHANGELOG.md](CHANGELOG.md).
@@ -248,7 +283,8 @@ Decisions taken outside this repository that it must follow are in [UPSTREAM-DEC
   Measured with ty 0.0.95 and basedpyright 1.40.2.
 - `.venv` links to the devShell's interpreter in the Nix store; after `nix-collect-garbage`, re-run `just setup`.
 - CI is rendered for GitHub Actions and GitLab CI only (the `forge` question); another forge needs its own file.
-- The GitLab file has not run on a real runner yet: its first pipeline is its test. It assumes a runner that starts Docker images; a shell runner without Nix needs its own file.
+- The GitLab file has not run on a real runner yet: its first pipeline is its test.
+  It assumes a runner that starts Docker images; a shell runner without Nix needs its own file.
 
 ## Candidate tools for the other languages
 

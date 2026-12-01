@@ -9,7 +9,8 @@ Valid until each item's "Here" list is done; then fold the decision into the REA
 Decided 2026-11-02.
 Applied to the template and folded into the README's [Decisions](README.md#decisions), except:
 
-- [ ] Twelve of the owner's public repositories have no `.vscode/extensions.json`. Adopting this template ([PLAN](PLAN.md) step 3) is the way to give them one, rather than writing each list by hand.
+- [ ] Twelve of the owner's public repositories have no `.vscode/extensions.json`.
+  Adopting this template ([PLAN](PLAN.md) step 3) is the way to give them one, rather than writing each list by hand.
 
 ## D4. Git identity: the forge's noreply address, history rewritten
 
@@ -24,12 +25,16 @@ New commits already get the noreply address from the owner's configuration.
 
 Here:
 
-- [x] Run the rewrite **before tagging v0.1.0** — audited 2026-11-29: all 18 commits, as author and committer, already carry the noreply address, and no other address appears in messages or diffs, so no rewrite was needed ([PLAN](PLAN.md) step 2). Projects record the template version they were rendered from in `.copier-answers.yml`, and an untagged reference is a commit hash a rewrite would invalidate. Rewriting before any project adopts the template costs nothing but a force-push.
+- [x] Run the rewrite **before tagging v0.1.0** — audited 2026-11-29: all 18 commits, as author and committer, already carry the noreply address, and no other address appears in messages or diffs, so no rewrite was needed ([PLAN](PLAN.md) step 2).
+  Projects record the template version they were rendered from in `.copier-answers.yml`, and an untagged reference is a commit hash a rewrite would invalidate.
+  Rewriting before any project adopts the template costs nothing but a force-push.
 
 ## D5. The `x86_64-darwin` horizon
 
-Decided before this repository: the owner's Intel Mac is being migrated to NixOS (`x86_64-linux`). Its configuration is on nixpkgs 26.05, the last release with `x86_64-darwin`, as this repository is, until then.
+Decided before this repository: the owner's Intel Mac is being migrated to NixOS (`x86_64-linux`).
+Its configuration is on nixpkgs 26.05, the last release with `x86_64-darwin`, as this repository is, until then.
 
 Here:
 
-- [ ] [PLAN](PLAN.md) step 4 chose a bridge (2026-12-01): `x86_64-darwin` keeps a 26.05 input, the rest follow 26.11. The owner's direction is still to migrate the machine itself to Linux: record the date in PLAN item 4 when known, and move `nixpkgs` to 26.11 and delete `nixpkgs-current` once the machine runs Linux.
+- [ ] [PLAN](PLAN.md) step 4 chose a bridge (2026-12-01): `x86_64-darwin` keeps a 26.05 input, the rest follow 26.11.
+  The owner's direction is still to migrate the machine itself to Linux: record the date in PLAN item 4 when known, and move `nixpkgs` to 26.11 and delete `nixpkgs-current` once the machine runs Linux.

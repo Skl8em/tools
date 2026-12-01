@@ -131,6 +131,14 @@ Results on 2026-11-29 (rumdl 0.3.9; markdownlint-cli2 0.21.0 with the documentat
 How to use it: a candidate must score 0 on the fixture and 0 on the documentation-system corpus before it is adopted.
 A failing case becomes either a patch or an upstream issue with the case attached.
 
+## The template's own rule
+
+Date: 2026-12-01.
+The template ships `sembr-sentence-end` (`markdownlint-rules/sembr-sentence-end.cjs` in a rendered project), which enforces SemBr rules 4 and 9 only (verified in the specification: rule 4 is a MUST, rule 5, clause breaks, a SHOULD).
+Fixture, extended to 41 cases (rule 9 added): 0 wrong, run by `tests/test_sentence_rule.py`.
+On the documentation-system corpus (121 linted files, copy): 36 findings in 19 files, none a false positive on inspection: 23 follow a bold lead-in or a bold sentence (the verdict decided with the owner), 8 a sentence followed by a code span, 5 two sentences on one line that documentation-system's rule misses (its decimal heuristic skips `06–10.` and `T2.`).
+So the rule is stricter than documentation-system's on sentence ends, and looser on mid-sentence breaks, which it allows.
+
 ## Next test
 
 Done above for English (documentation-system).

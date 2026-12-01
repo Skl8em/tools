@@ -50,7 +50,8 @@ PYTHON_SKELETON_FILES: Final = {
     "src/example_project/py.typed",
     "tests/test_import.py",
 }
-MARKDOWN_FILES: Final = {".markdownlint-cli2.jsonc"}
+SEMBR_RULE: Final = "markdownlint-rules/sembr-sentence-end.cjs"
+MARKDOWN_FILES: Final = {".markdownlint-cli2.jsonc", SEMBR_RULE}
 
 # The files this repository keeps identical to what the template renders for it,
 # so that the configuration it distributes is the one its own code is checked with.
@@ -58,6 +59,7 @@ MIRRORED_FILES: Final = (
     ".github/workflows/checks.yml",
     ".gitignore",
     ".markdownlint-cli2.jsonc",
+    SEMBR_RULE,
     ".vscode/extensions.json",
     ".vscode/settings.json",
     ".zed/settings.json",
@@ -528,7 +530,7 @@ def test_markdown_exclusions_and_custom_rules_are_answers(template: Path, tmp_pa
     config = load_jsonc(project / ".markdownlint-cli2.jsonc")
     assert is_mapping(config)
     assert config["ignores"] == ["theorising/**", "docsys/**"]
-    assert config["customRules"] == ["./docsys/rule.js"]
+    assert config["customRules"] == [f"./{SEMBR_RULE}", "./docsys/rule.js"]
 
 
 def test_markdown_rules_are_an_answer_merged_over_the_templates(template: Path, tmp_path: Path) -> None:
@@ -544,12 +546,30 @@ def test_markdown_rules_are_an_answer_merged_over_the_templates(template: Path, 
     assert rules["MD024"] == {"siblings_only": True}
 
 
-def test_no_markdown_exclusion_or_custom_rule_renders_neither_key(template: Path, tmp_path: Path) -> None:
+def test_no_markdown_exclusion_renders_no_ignores_key_and_the_templates_rule_alone(
+    template: Path, tmp_path: Path
+) -> None:
     project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["markdown"]})
     config = load_jsonc(project / ".markdownlint-cli2.jsonc")
     assert is_mapping(config)
     assert "ignores" not in config
-    assert "customRules" not in config
+    assert config["customRules"] == [f"./{SEMBR_RULE}"]
+    source = template / "template" / "{% if use_markdown %}markdownlint-rules{% endif %}" / "sembr-sentence-end.cjs"
+    assert (project / SEMBR_RULE).read_text() == source.read_text()
+
+
+def test_the_sembr_rule_is_on_by_default_and_a_project_can_turn_it_off(template: Path, tmp_path: Path) -> None:
+    default = rendered(template, tmp_path / "default", {**BASE_ANSWERS, "languages": ["markdown"]})
+    config = load_jsonc(default / ".markdownlint-cli2.jsonc")
+    assert is_mapping(config)
+    assert is_mapping(config["config"])
+    assert config["config"]["default"] is True
+    assert "sembr-sentence-end" not in config["config"]
+    off: Answers = {**BASE_ANSWERS, "languages": ["markdown"], "markdown_rules": {"sembr-sentence-end": False}}
+    config = load_jsonc(rendered(template, tmp_path / "off", off) / ".markdownlint-cli2.jsonc")
+    assert is_mapping(config)
+    assert is_mapping(config["config"])
+    assert config["config"]["sembr-sentence-end"] is False
 
 
 def test_a_python_project_ignores_the_caches_of_its_tools(template: Path, tmp_path: Path) -> None:

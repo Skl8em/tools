@@ -1,4 +1,5 @@
 {#- The template's rules; the project's `markdown_rules` answer adds to them and wins on a clash. -#}
+{%- set custom_rules = ["./markdownlint-rules/sembr-sentence-end.cjs"] + markdown_custom_rules -%}
 {%- set rules = dict({"default": true, "MD013": false, "MD024": {"siblings_only": true}}, **markdown_rules) -%}
 {
   // Rendered from the tools template: change it there, then `copier update`.
@@ -7,6 +8,9 @@
   // The rules are the template's, which MD013 (line length: one sentence per line makes a
   // line as long as its sentence) and MD024 (sections may share a name under different
   // parents) adjust, then the project's `markdown_rules` answer (.copier-answers.yml).
+  // `sembr-sentence-end` (markdownlint-rules/) is the template's Semantic Line Breaks rule:
+  // a break after each sentence, none inside a hyphenated word (README, "Line breaks").
+  // A project turns it off with `markdown_rules: {sembr-sentence-end: false}`.
   "config": {
 {%- for rule, value in rules.items() %}
     {{ rule | tojson }}: {{ value | tojson }}{{ "," if not loop.last }}
@@ -14,9 +18,9 @@
   },
   // Every Markdown file git does not ignore (so not .venv's).
   "globs": ["**/*.md"],
-  "gitignore": true{% if markdown_exclude %},
+  "gitignore": true,
+  // The template's rule, then the project's `markdown_custom_rules` answer (.copier-answers.yml).
+  "customRules": {{ custom_rules | tojson }}{% if markdown_exclude %},
   // The project's `markdown_exclude` answer (.copier-answers.yml).
-  "ignores": {{ markdown_exclude | tojson }}{% endif %}{% if markdown_custom_rules %},
-  // The project's `markdown_custom_rules` answer (.copier-answers.yml).
-  "customRules": {{ markdown_custom_rules | tojson }}{% endif %}
+  "ignores": {{ markdown_exclude | tojson }}{% endif %}
 }

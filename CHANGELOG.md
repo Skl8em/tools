@@ -18,6 +18,19 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+### Breaking
+
+- The gate checks Semantic Line Breaks: a new markdownlint rule, `sembr-sentence-end`, on by default, flags two sentences on one line and a break inside a hyphenated word.
+  A Markdown project that was green can now fail `just check`, with one finding per offending line.
+  To go on: split the lines (the finding gives the column of the break to make), or turn the rule off with `markdown_rules: {sembr-sentence-end: false}` in `.copier-answers.yml`, or keep your own rule and turn this one off.
+  A project that sets `markdown_custom_rules` keeps its rules, which load after the template's.
+  Details and the cases that decide: README, "Line breaks".
+
+### Added
+
+- `markdownlint-rules/sembr-sentence-end.cjs`, rendered into every Markdown project and referenced from `.markdownlint-cli2.jsonc`.
+  `customRules` is now always written, with the template's rule first.
+
 ### Changed
 
 - Versioning rules and this change log: README "Versioning", `CHANGELOG.md`, `tests/test_versioning.py`.

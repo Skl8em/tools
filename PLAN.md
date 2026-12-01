@@ -36,7 +36,8 @@ First adoption (GAS, 2026-11-30) found, and the template or README now handles: 
 GAS is a GitLab project whose only test needs data that must not reach a runner, so it cannot exercise CI; the `ci` question (answer *no*) is the template's answer to that.
 
 Second adoption (docsys and documentality, GitHub, 2026-12-01; branch `adopt-tools` on each remote) found, and the template now handles as extension points rather than edits: `REUSE.toml` replaced (now the project's from the first copy); one exclusion list for every Python tool (`python_exclude`); markdownlint ignores, rules and custom rules (`markdown_exclude`, `markdown_rules`, `markdown_custom_rules`); submodules and full history in CI (`ci_submodules`, `ci_full_history`); a project without a pytest suite (`python_tests`); a project's own gate steps (`project.just`, `project-<step>` hooks); `.pytest_cache` and `.ruff_cache` ignored; markdownlint-cli2 pinned to the editor extension's release.
-Both gates pass locally. A `copier update` to a later template merges cleanly, tested against a scratch clone of this repository.
+Both gates pass locally.
+A `copier update` to a later template merges cleanly, tested against a scratch clone of this repository.
 `ty` reports what the project's own gate did not (12 findings in docsys, fixed in its branch): a project adopting the template should expect it.
 
 Subplan of 2026-12-01, steps 1 to 9 done (v0.3.0 tagged; the scratch clones `docsys-adopt` and `documentality` live in the session scratchpad):
@@ -45,7 +46,9 @@ Subplan of 2026-12-01, steps 1 to 9 done (v0.3.0 tagged; the scratch clones `doc
 2. docsys on v0.3.0 with `tools_flake: github:Skl8em/tools`, `just check` green, pushed (ca0b627); CI green (run 46608497055).
 3. documentality likewise (c41ed0f).
 4. docsys CI green.
-5. documentality's `docsys` submodule at ca0b627. Moving it changed docsys's dev dependencies, so `uv.lock` needed `uv lock` before `just check` passed again: expect that whenever the submodule moves. Pushed (04a3c68).
+5. documentality's `docsys` submodule at ca0b627.
+   Moving it changed docsys's dev dependencies, so `uv.lock` needed `uv lock` before `just check` passed again: expect that whenever the submodule moves.
+   Pushed (04a3c68).
 6. documentality CI green (run 46608848669).
 7. `adopt-tools` merged into `ph14-adoption` in both real checkouts and pushed (docsys df61634, documentality 178b670); CI green on both (runs 46616127316, 46616137744).
 
@@ -89,14 +92,17 @@ Each follows the README's recipe: `byLanguage` entry, `copier.yml` choice, templ
 
 ## 8. Semantic line breaks and semantic versioning
 
-Versioning done; line breaks not started.
+Versioning and the line-break convention done (2026-12-01); what remains of the line-break question is item 6.
 Item 6 (rumdl) and the line-break convention are one question: the linter's sentence rule is what enforces the convention.
 Settle the convention first, then judge rumdl against it, not the reverse.
 First pilot results: [markdown linter proposal](docs/proposals/markdown-linter-summary.md).
 
-- Semantic line breaks ([sembr.org](https://sembr.org/)): adopt as the writing convention for Markdown in this repository and in rendered projects.
-  This repository's Markdown mostly breaks after sentences already (not audited); the convention is not written down or enforced.
-  Decide what is enforced (a break after each sentence, the one mechanically checkable rule) and what stays with the author (clause breaks).
-  Translate that into the linter configuration, replacing the line-length rule (MD013) in `template/.markdownlint-cli2.jsonc` or its rumdl equivalent.
-- Semantic versioning: done 2026-12-01. The definition of "breaking", the numbering and the release steps are in README "Versioning"; the format is `CHANGELOG.md`; `tests/test_versioning.py` checks tag form, one change-log section per tag, and that a removed or default-less question is declared breaking.
+- Semantic line breaks ([sembr.org](https://sembr.org/)): done 2026-12-01 (README "Line breaks").
+  Enforced: SemBr rules 4 and 9, by `markdownlint-rules/sembr-sentence-end.cjs`, rendered by the template and on by default; MD013 stays off.
+  The sentence fixture (`docs/proposals/sentence-fixture`, 41 cases) is the specification, run by `tests/test_sentence_rule.py`; the rule gets all 41 right.
+  This repository's Markdown had 8 lines to split, now split.
+  Not done: a fixer (insert-only), and the owner's confirmation of the verdicts the proposal still lists as "proposed, to confirm" (among them bracketed asides tolerated on one line); to flip one, rename its case file.
+  Check before any project adopts the next tag: documentation-system keeps its own, stricter rule, so it must set `markdown_rules: {sembr-sentence-end: false}` or accept 36 findings (23 bold lead-ins, 8 sentences before a code span, 5 real two-sentence lines its rule misses).
+- Semantic versioning: done 2026-12-01.
+  The definition of "breaking", the numbering and the release steps are in README "Versioning"; the format is `CHANGELOG.md`; `tests/test_versioning.py` checks tag form, one change-log section per tag, and that a removed or default-less question is declared breaking.
   The `v0.1.0` tag follows the rules.

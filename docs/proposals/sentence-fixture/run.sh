@@ -3,7 +3,7 @@
 # verdict in the file name: `accept-*` must raise no finding, `flag-*` must raise one.
 # A finding on an `accept` case is a false positive; none on a `flag` case is a miss.
 #
-# Usage: run.sh rumdl | markdownlint <path to sentence-per-line.js>
+# Usage: run.sh rumdl | markdownlint <path to the rule file> [rule name, default sentence-per-line]
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -22,11 +22,12 @@ rumdl)
   flagged() { run uvx rumdl@0.3.9 check --config "$here/rumdl.toml" "$1"; }
   ;;
 markdownlint)
-  rule=${2:?path to sentence-per-line.js (documentation-system, docsys/src/docsys/markdownlint/)}
+  rule=${2:?path to the rule file (documentation-system: docsys/src/docsys/markdownlint/sentence-per-line.js)}
+  rule_name=${3:-sentence-per-line}
   [ -f "$rule" ] || { echo "no such rule file: $rule" >&2; exit 2; }
   cfg=$(mktemp -d)/.markdownlint-cli2.jsonc
   trap 'rm -rf "$(dirname "$cfg")"' EXIT
-  printf '{"customRules":["%s"],"config":{"default":false,"sentence-per-line":true}}\n' "$(cd "$(dirname "$rule")" && pwd)/$(basename "$rule")" >"$cfg"
+  printf '{"customRules":["%s"],"config":{"default":false,"%s":true}}\n' "$(cd "$(dirname "$rule")" && pwd)/$(basename "$rule")" "$rule_name" >"$cfg"
   flagged() { run markdownlint-cli2 --config "$cfg" "$1"; }
   ;;
 *) echo "unknown tool: $tool" >&2; exit 2 ;;
