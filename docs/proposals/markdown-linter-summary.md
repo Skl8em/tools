@@ -38,8 +38,9 @@ Correctness is not a benefit of Rust.
 | --- | --- | --- | --- | --- | --- | --- |
 | markdownlint + max-one-sentence rule | ✗ | ✓ | ? | ✓ | ? | ✓ (JS) |
 | rumdl | ✓ | ~ | ~ | ✓ | ✓ | ? |
-| mkdlint | ✓ | ✗ (64 rules, none about sentences; MD013 is length only) | ✗ | ✓ | ✓ | ? |
-| mado | ✓ | ? | ? | ? | ? | ? |
+| mkdlint | ✓ | ✗ (0.11.9: 72 rules, none about sentences; MD013 is length only) | ✗ | ✓ | ✓ | ✗ (a Rust trait in the library; the user guide says "not yet" for the CLI) |
+| mado | ✓ | ✗ (0.4.0: MD013 is length only; 12 of 12 `flag` cases missed) | ✗ (no fixer) | ? (no extension or LSP found) | ? | ✗ (no mechanism found) |
+| panache | ✓ | ✗ (a different rule set, for Pandoc/Quarto) | ✗ | ✓ (LSP) | ? | ? |
 | PyMarkdown | ✓ (Python) | write it | ~ | ? | ? | ✓ (plugins) |
 | mdformat + slw | ✓ (Python) | ~ | ~ | ~ | ? | ~ |
 | flowmark | ✓ | ~ | ✓ | ✓ | ? | ✗ |
@@ -47,7 +48,8 @@ Correctness is not a benefit of Rust.
 | textlint + rule | ✗ | ✓ | ✓ | ? | ? | ✓ (JS) |
 | mdsmith | ✓ | ? | ? | ✓ | ? | ? |
 
-Out of scope: panache (targets Pandoc, Quarto, R Markdown), mkdlint (no sentence rule).
+No sentence rule, no custom-rule route: mkdlint, mado (both measured below).
+Different target: panache (Pandoc, Quarto, R Markdown), measured below for speed and scope only.
 
 ## Reading of the table
 
@@ -159,6 +161,99 @@ Zed still gets no Markdown diagnostics; that is the one gap left open.
 What would change the verdict: an insert-only sentence-end check (SemBr rule 4) or a custom-rule API in rumdl; the fixture is the test, and an upstream issue with the failing cases attached is the route.
 Not filed: it speaks for the owner on a public tracker.
 
+## mkdlint, evaluated, and the speed of the three
+
+Date: 2026-12-02.
+Versions: mkdlint 0.11.9 (crates.io, `cargo install --locked`, 2026-02-18, Apache-2.0), rumdl 0.3.10, markdownlint-cli2 0.23.2.
+
+mkdlint cannot pass the fixture: `mkdlint --list-rules` shows 72 rules, none about sentences or line breaks (MD013 is length only), and its user guide answers "can I create custom rules" with "not yet" (`docs/USER_GUIDE.md`).
+So it is further from the convention than rumdl, which has two sentence modes, both wrong on it.
+Writing the rule would mean a Rust patch to mkdlint (the `Rule` trait is in the library), which is the "custom-rule API" route in another form.
+Other facts, from the crate: it ships a VS Code extension and an LSP server (`mkdlint-lsp`, behind the `lsp` cargo feature); the project is one organisation's, with few users (503 downloads on crates.io on 2026-12-02) and no release since 2026-02-18 [maintenance to watch].
+
+Speed, by `docs/proposals/bench/bench.sh` (hyperfine, 5 runs after a warm-up, wall-clock with process start, default rules, no configuration, run from a copy of the corpus; the source is the documentation-system repository, 164 Markdown files, 1.0 MB, minus the engine submodule; one Intel i5-8279U, so absolute figures are slow and ratios are the point):
+
+| Scenario | markdownlint-cli2 | rumdl | mkdlint |
+| --- | ---: | ---: | ---: |
+| one file (an editor's save) | 340 ms | 17 ms | 12.5 ms |
+| the corpus, 164 files | 1.63 s | 0.061 s | 0.134 s |
+| the corpus ×10, 1640 files | 10.7 s | 0.30 s | 1.25 s |
+
+Reading:
+
+- Both Rust tools are 25 to 35 times faster than markdownlint-cli2 on a single file, where Node's start-up dominates.
+- rumdl is about 2 to 4 times faster than mkdlint on the corpus, and the gap widens with size.
+  mkdlint is faster only on one file, by 4 ms.
+- Neither Rust tool's speed is a reason by itself: the gate runs the corpus once, 1.6 s with markdownlint-cli2, and the sentence rule is what it cannot give up.
+- The finding counts differ by tool (4367, 3878 and 7773 on default rules) because the rule sets differ; they say nothing about correctness and were not inspected.
+
+What the first run of the script taught: a benchmark that lints nothing is fast.
+markdownlint-cli2 reads `.markdownlint-cli2.jsonc` from the working directory, and the first runs started in the source project, so the project's exclusions applied to the copy and the tool linted 121 files instead of 164, in 0.6 s whatever the corpus.
+The script now runs from the copy, refuses a tool that prints no summary, and rumdl runs with `--no-cache` (it caches results by content, which makes repeated runs and repeated copies free).
+
+## mado and panache, evaluated; the speed of five
+
+Date: 2026-12-02.
+Versions: mado 0.4.0 (git tag, `cargo install --locked --git`; crates.io `mado` is an unrelated project; Apache-2.0, last release 2026-10-27), panache 3.20.0 (crates.io), rumdl 0.3.10 (PyPI wheel: the crate needs rustc 1.98, the machine has 1.95), mkdlint 0.11.9, markdownlint-cli2 0.21.0 (nixpkgs; the previous section's 0.23.2 was another install).
+Same method and corpus as the previous section, 10 runs after a warm-up, `bench.sh` with `MADO` and `PANACHE` templates; rumdl and panache run with `--no-cache`, mado has no cache.
+Two VS Code rumdl language servers were running during the run, which may slow rumdl and mkdlint a little.
+
+| Scenario | markdownlint-cli2 | rumdl | mkdlint | mado | panache |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| one file | 341 ms | 16.4 ms | 12.2 ms | 11.0 ms | 28.1 ms |
+| the corpus, 164 files | 1.67 s | 0.072 s | 0.165 s | 0.024 s | 0.76 s |
+| the corpus ×10, 1640 files | 11.3 s | 0.28 s | 1.18 s | 0.128 s | 7.4 s |
+
+Findings on default rules: 4367, 3878, 7773, 4679 and 114; they differ with the rule sets and were not inspected.
+
+Reading:
+
+- mado is the fastest (3 times rumdl on the corpus, 70 times markdownlint-cli2), mkdlint and rumdl follow, panache is the slowest of the Rust tools: about 13 times slower than rumdl, scaling linearly (11 times the time for 10 times the files).
+- rumdl, mkdlint and mado all lint this corpus in under 0.2 s against 1.7 s for the Node gate: speed does not separate them, and none of them needs to be faster to be acceptable.
+
+mado, configuration (README, `mado.toml` example, JSON schema `pkg/json-schema/mado.json`, `--help`, and runs):
+
+- Rules: an allowlist (`[lint] rules`) over 38 MD rules and the markdownlint alias names; no per-rule severity, no ignore list.
+- Options: a few per rule (MD013: `line-length`, `code-blocks`, `tables`; no `strict`, `stern`, heading length or reflow).
+  Other keys: `exclude`, `respect-ignore`, `respect-gitignore` (never, repository-only, always), `output-format` (concise, mdl, markdownlint), `quiet`.
+- No fixer, no language server, no custom-rule mechanism (CLI: `check` and shell completion only; no issue about it).
+- Checked by running it: an unknown rule name fails with the list of valid names, but an unknown option key (`[lint.md013] strict = true`, `[lint] bogus = 1`) is silently ignored although the schema forbids it.
+  Exit code 1 means both "findings" and "bad configuration", so a wrapper cannot tell them apart by the code.
+  `line-length = 0` flags every line, where markdownlint reads 0 as "off".
+- Fixture (MD013 alone, `line-length = 100000`, an ad-hoc loop, not `run.sh`): 12 of 12 `flag` cases missed, 0 false positives on the 29 `accept` cases.
+
+panache: a language server, formatter and linter for Pandoc, Quarto, R Markdown and MyST, with its own rules (undefined reference labels, and so on), 114 findings here against thousands for the markdownlint family: a different rule set, not a different severity.
+It would matter for `.qmd` and `.Rmd` files, which none of the others parse (fenced divs, citations, chunk options).
+Its formatter was not evaluated, and its lint rules were not mapped to the convention.
+
+### Which tool
+
+Nothing here passes the fixture except the template's own markdownlint rule (41 of 41), so requirement 2 decides, not speed.
+My advice, in order:
+
+1. Keep markdownlint-cli2 and `sembr-sentence-end` as the gate.
+   It is the only pair that enforces the convention, and 1.7 s per corpus is not what hurts.
+   Node stays in the dev shell, which is requirement 1's price; the open question is whether that price is acceptable, a human decision.
+2. If a Rust engine is wanted next to it, for the other rules and the editor, rumdl: the most configurable (a `MD013` with reflow modes, markdownlint config import), a language server, Zed support, an active project; its cost is findings the gate never asked for (see the rumdl section).
+3. mado only if speed alone mattered: it is the fastest but has the least: 38 rules, no fixer, no editor integration, no extension route, and a configuration that fails silently on a typo.
+4. mkdlint: no advantage over the two above (slower than both, one organisation, no release since 2026-02).
+5. panache: add it, beside the others, only for `.qmd` and `.Rmd` documents (your R work); never as the Markdown gate.
+
+None of the three fast tools would let the sentence rule be written in their own language without a Rust patch to the tool itself.
+
+### Other candidates
+
+Not run, only looked up on 2026-12-02 (crates.io, GitHub, the READMEs):
+
+| Tool | What it is | Why it might matter | What is missing |
+| --- | --- | --- | --- |
+| PyMarkdown (Python, active: release v0.9.42, commits on 2026-12-02) | markdownlint-style linter with a plugin mechanism | the only one with a way to write the sentence rule as a plugin, in Python, the preferred stack for orchestration | its page "Writing Rule Plugins" is empty (`TBD`): the API has to be read from the source [to verify] |
+| mdsmith (Go, MIT, one author, 22 stars) | ~75 rules, LSP, VS Code extension, conventions, cross-file checks | the nearest in ambition to a docs-as-code pipeline | no sentence-end line-break rule in the rule list (it has paragraph readability and structure rules, not read in detail) |
+| markdownlint-rs, mdbook-lint (hyalo-mdlint wraps its core), gomarklint, katana-markdown-linter | more markdownlint re-implementations (Rust, Go) | none identified | not opened; the same gap is likely, since none advertises a sentence rule |
+
+The pattern holds across all of them: the markdownlint family copies the same rule set, and the sentence rule is nobody's priority.
+So the real contender is not another binary: it is an engine where writing the rule costs little, and PyMarkdown's plugin route is the one to test (it is already item 2 of the next test).
+
 ## Next test
 
 Done above for English (documentation-system).
@@ -181,7 +276,9 @@ Left:
 - [SemBr specification](https://github.com/sembr/specification)
 - [rumdl](https://github.com/rvben/rumdl) (docs: [MD013](https://github.com/rvben/rumdl/blob/main/docs/md013.md), [LSP](https://rumdl.dev/lsp/))
 - [mkdlint](https://docs.rs/crate/mkdlint/latest/source/README.md)
-- [mado](https://github.com/akiomik/mado)
+- [mado](https://github.com/akiomik/mado) (config: `mado.toml`, `pkg/json-schema/mado.json`)
+- [panache](https://crates.io/crates/panache)
+- [mdsmith](https://github.com/jeduden/mdsmith)
 - [PyMarkdown](https://github.com/jackdewinter/pymarkdown)
 - [mdformat-slw](https://pypi.org/project/mdformat-slw/)
 - [markdownlint-rule-max-one-sentence-per-line](https://npmjs.com/package/markdownlint-rule-max-one-sentence-per-line)
