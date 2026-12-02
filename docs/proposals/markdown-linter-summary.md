@@ -1,7 +1,7 @@
 # Markdown linter for docs-as-code: summary
 
 Date: 2026-11-29.
-Status: provisional; first pilot run done (see "Pilot on documentation-system"), editors still under review.
+Status: decided 2026-12-02 (see "Decision"); the sections after it are the evidence, in the order it was gathered.
 
 ## Where we landed
 
@@ -11,10 +11,27 @@ The effort sits in the long tail of rules (lists, nesting, tables), not in the p
 Benefits beyond dropping Node: speed (vendor benchmarks only), a pinned single binary, embeddability (LSP, WASM).
 Correctness is not a benefit of Rust.
 
+## Decision
+
+Date: 2026-12-02, owner.
+
+- The convention is strict: one sentence per line, no break inside a sentence.
+  The template enforces that, and will consider loosening it to SemBr (rule 4 only, clause breaks left to the author) when tools exist that check and fix it without false positives.
+  Text written strictly already satisfies the relaxed rule, so loosening later needs no rewrite; the other direction would.
+- The engine is rumdl (`sentence-per-line`), for speed, and it is run with `--fix`: a standing list of unhandled findings is worse than a fixer that sometimes acts wrongly.
+  The owner accepts living with the false positives measured below, and fixing them upstream as a side project ([plan](../plans/rumdl-upstream.md)).
+- The relaxed rule of the template, `sembr-sentence-end`, is superseded; requirement 2 below was the relaxed form.
+- What this commits the template to is in PLAN item 6.
+
+Open, and not decided by this: the pinned version (rumdl 0.1.94, 0.3.5 and 0.3.10 are what the three sources give), the editor integration (not tested), and the verdict on a bracketed aside placed on the same line as a neighbour (proposed as tolerated, to confirm).
+
+Why it is not a reversal of the rumdl evaluation of 2026-12-01: that evaluation judged rumdl against the relaxed convention, which it cannot express (11 and 13 of 41 cases wrong); against the strict one, the six cases of a break inside a sentence become correct findings, and what remains is five cases of the kinds listed in "rumdl's 11 fixture failures, read".
+
 ## Active requirements
 
 1. No Node in dev environments.
 2. Sentence-end break enforced (SemBr rule 4, a MUST [To verify against the spec]).
+   Superseded on 2026-12-02: the convention is the strict one again (see "Decision"); the text below is the relaxed form that was asked for until then.
    Clause breaks are left to the author (relaxed from the original strict "one sentence per line, no break mid-sentence").
 3. Goal: meaningful git diffs.
 4. Diagnostics as you type, plus fix-on-save, in VS Code/Codium and Zed.
@@ -256,7 +273,8 @@ So the real contender is not another binary: it is an engine where writing the r
 
 ## rumdl's 11 fixture failures, read
 
-Date: 2026-12-02. rumdl 0.3.10, `sentence-per-line`, the fixture's `rumdl.toml`.
+Date: 2026-12-02.
+rumdl 0.3.10, `sentence-per-line`, the fixture's `rumdl.toml`.
 All 11 are false positives; none of the 12 `flag` cases is missed.
 The messages and rumdl's own documentation (`docs/md013.md`) sort them into three groups:
 
@@ -277,7 +295,8 @@ Used as a check only (never `--fix`, which joins lines and would break the seale
 
 ## PyMarkdown plugin: the rule written and tested
 
-Date: 2026-12-02. PyMarkdown 0.9.42 (`uv tool install pymarkdownlnt`).
+Date: 2026-12-02.
+PyMarkdown 0.9.42 (`uv tool install pymarkdownlnt`).
 The plugin is [sentence-fixture/rule_sembr.py](sentence-fixture/rule_sembr.py), 131 lines: a port of the template's `sembr-sentence-end.cjs` (same heuristic, same abbreviation lists), so that the test compares engines, not heuristics.
 `run.sh pymarkdown` runs it over the fixture.
 

@@ -78,12 +78,23 @@ Done: `test_the_python_tool_lower_bounds_are_the_same_here_and_in_the_template` 
 Done: the integration tests resolve a rendered project's tools under a constraints file made from this repository's `uv.lock`, so a new ty, ruff or basedpyright release cannot break them unasked.
 To take a tool release, run `uv lock --upgrade-package <tool>` here, then `just check`; fix what the tests report, then commit the lock.
 
-## 6. Evaluate rumdl
+## 6. rumdl as the Markdown engine, with the strict convention
 
-Done 2026-12-01: not adopted (README "Known gaps"; the proposal, section "rumdl, evaluated").
-Neither sentence mode of rumdl 0.3.10 expresses the convention (11 and 13 of 41 fixture cases wrong), it reports 47 findings where markdownlint-cli2 reports none, and the toolchains pin three versions of it.
-Left open: Zed has no Markdown diagnostics; editor behaviour of rumdl was not tested (no editor in the session).
-Reopen when rumdl gains an insert-only sentence-end check or a custom-rule API; the fixture is the test, and an upstream issue with the failing cases is the route (not filed: the owner's call).
+Decided 2026-12-02 (owner; the proposal, section "Decision"): the convention is one sentence per line, no break inside a sentence, loosened to SemBr only when tools can check and fix it; the engine is rumdl for speed, run with `--fix`; its false positives are lived with and fixed upstream as a side project ([plan](docs/plans/rumdl-upstream.md), not started).
+Evaluation and numbers: the proposal; speed by `docs/proposals/bench/bench.sh` (rumdl 0.07 s, markdownlint-cli2 1.7 s on 164 files).
+State: decided, nothing implemented; the template still ships markdownlint-cli2 and the relaxed `sembr-sentence-end` (v0.4.0).
+
+Consequences, in order (each a commit; the fixture first, since it is the specification):
+
+1. The fixture takes the strict verdicts: the six cases of a break inside a sentence become `flag-*`.
+2. One rumdl for every toolchain: nixpkgs gives 0.1.94 (26.05) and 0.3.5 (26.11), upstream is 0.3.10 and needs rustc 1.98.
+   Open: build from source, or pin a release binary.
+3. The template: rumdl replaces markdownlint-cli2 and `sembr-sentence-end` (devShell, rumdl configuration, justfile, the `markdown_*` answers, VS Code and Zed settings, CI, README "Line breaks" and "Known gaps"); `tests/test_sentence_rule.py` runs rumdl, and the cases rumdl still gets wrong are strict expected failures that point at the side plan.
+4. A breaking release (the answers change), numbered by README "Versioning".
+5. Adopted projects update by `copier update`; documentality's ADR-021 ("one sentence per line") is current again, so its open point 7 closes the other way.
+
+Open: the editor extension (rumdl's, not tested), and whether markdownlint-cli2 stays beside rumdl during the transition.
+Zed has no Markdown diagnostics under either engine.
 
 ## 7. Further languages, when a project needs them
 
@@ -93,12 +104,11 @@ Each follows the README's recipe: `byLanguage` entry, `copier.yml` choice, templ
 
 ## 8. Semantic line breaks and semantic versioning
 
-Versioning and the line-break convention done (2026-12-01); what remains of the line-break question is item 6.
+Versioning and the first line-break convention done (2026-12-01); the convention was then made strict again on 2026-12-02, and what remains is item 6.
 Item 6 (rumdl) and the line-break convention are one question: the linter's sentence rule is what enforces the convention.
-Settle the convention first, then judge rumdl against it, not the reverse.
 First pilot results: [markdown linter proposal](docs/proposals/markdown-linter-summary.md).
 
-- Semantic line breaks ([sembr.org](https://sembr.org/)): done 2026-12-01 (README "Line breaks").
+- Semantic line breaks ([sembr.org](https://sembr.org/)): done 2026-12-01 (README "Line breaks"), superseded by the strict convention of 2026-12-02 (item 6); what follows describes v0.4.0.
   Enforced: SemBr rules 4 and 9, by `markdownlint-rules/sembr-sentence-end.cjs`, rendered by the template and on by default; MD013 stays off.
   The sentence fixture (`docs/proposals/sentence-fixture`, 41 cases) is the specification, run by `tests/test_sentence_rule.py`; the rule gets all 41 right.
   This repository's Markdown had 8 lines to split, now split.
