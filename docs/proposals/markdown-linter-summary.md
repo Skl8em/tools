@@ -41,7 +41,7 @@ Correctness is not a benefit of Rust.
 | mkdlint | ✓ | ✗ (0.11.9: 72 rules, none about sentences; MD013 is length only) | ✗ | ✓ | ✓ | ✗ (a Rust trait in the library; the user guide says "not yet" for the CLI) |
 | mado | ✓ | ✗ (0.4.0: MD013 is length only; 12 of 12 `flag` cases missed) | ✗ (no fixer) | ? (no extension or LSP found) | ? | ✗ (no mechanism found) |
 | panache | ✓ | ✗ (a different rule set, for Pandoc/Quarto) | ✗ | ✓ (LSP) | ? | ? |
-| PyMarkdown | ✓ (Python) | write it | ~ | ? | ? | ✓ (plugins) |
+| PyMarkdown | ✓ (Python) | ✓ (plugin written: 41 of 41 on the fixture, see "PyMarkdown plugin") | ✗ (not written) | ? | ? | ✓ (plugins; the API is undocumented) |
 | mdformat + slw | ✓ (Python) | ~ | ~ | ~ | ? | ~ |
 | flowmark | ✓ | ~ | ✓ | ✓ | ? | ✗ |
 | snapper / mdreflow | ✓ | ~ | ~ | ? | ? | ✗ |
@@ -247,12 +247,61 @@ Not run, only looked up on 2026-12-02 (crates.io, GitHub, the READMEs):
 
 | Tool | What it is | Why it might matter | What is missing |
 | --- | --- | --- | --- |
-| PyMarkdown (Python, active: release v0.9.42, commits on 2026-12-02) | markdownlint-style linter with a plugin mechanism | the only one with a way to write the sentence rule as a plugin, in Python, the preferred stack for orchestration | its page "Writing Rule Plugins" is empty (`TBD`): the API has to be read from the source [to verify] |
+| PyMarkdown (Python, active: release v0.9.42, commits on 2026-12-02) | markdownlint-style linter with a plugin mechanism | tested below: the sentence rule runs as a plugin | see "PyMarkdown plugin" |
 | mdsmith (Go, MIT, one author, 22 stars) | ~75 rules, LSP, VS Code extension, conventions, cross-file checks | the nearest in ambition to a docs-as-code pipeline | no sentence-end line-break rule in the rule list (it has paragraph readability and structure rules, not read in detail) |
 | markdownlint-rs, mdbook-lint (hyalo-mdlint wraps its core), gomarklint, katana-markdown-linter | more markdownlint re-implementations (Rust, Go) | none identified | not opened; the same gap is likely, since none advertises a sentence rule |
 
 The pattern holds across all of them: the markdownlint family copies the same rule set, and the sentence rule is nobody's priority.
-So the real contender is not another binary: it is an engine where writing the rule costs little, and PyMarkdown's plugin route is the one to test (it is already item 2 of the next test).
+So the real contender is not another binary: it is an engine where writing the rule costs little, and PyMarkdown's plugin route is the one that was tested (next section).
+
+## rumdl's 11 fixture failures, read
+
+Date: 2026-12-02. rumdl 0.3.10, `sentence-per-line`, the fixture's `rumdl.toml`.
+All 11 are false positives; none of the 12 `flag` cases is missed.
+The messages and rumdl's own documentation (`docs/md013.md`) sort them into three groups:
+
+| Group | Cases | Reading |
+| --- | --- | --- |
+| A break inside a sentence | `break-mid-sentence-before-word`, `clause-break-after-comma`, `-dash`, `-semicolon`, `spaced-dash-then-break`, `hyphenated-word-on-one-line` | The original strict convention ("one sentence per line, no break inside one"), not a bug: rumdl says "found 1 sentences across 2 lines". Only requirement 2's relaxation makes them acceptable. |
+| Abbreviations and initials | `de-abbrev` (`z. B.`, `d. h.`), `initial` (`and R. C. Martin`) | German is not mentioned in the documentation: a missing language, the `abbreviations` option is global and was not tried. For `initial`, the documentation says a lone initial after a lowercase word "can follow the sentence-ending heuristic" (its example: `edited by A. Smith`): a documented trade-off rather than a bug, though it does not protect the chain `R. C.` here. |
+| A parenthesis or tag on its own line | `parenthesis-in-list-item`, `parenthesis-own-line`, `tag-own-line` | rumdl does not treat a bracketed aside as a sentence, and attaches it to a neighbour, inconsistently: to the previous sentence for the two parentheses ("2 sentences across 3 lines", "1 sentences across 2 lines"), to the next one for the tag. Under a strict rule where the aside counts as its own sentence, these would be accepted. |
+
+So the first group is a choice of convention, the second is a gap or a heuristic limit, the third is an unsettled question that the fixture decided one way (tolerate both) and rumdl decides another (the aside belongs to a sentence, side unpredictable).
+
+On the real corpus (documentation-system, 121 files after the repository's own exclusions; the template rule flags 36 lines there, none a false positive on inspection):
+rumdl flags 45 paragraphs in 26 files.
+36 coincide with a finding of the template rule (a coarse match: a rumdl finding within 15 lines of one).
+Of the 9 others, read in the source: 4 are a parenthesis on its own line (`writing/rules.md`, `structuring/concepts.md`, `steering/environment.md`, `tutorial-revision-plan.md`), 1 a colon followed by a line break (`content-hash-fixity.md`), 1 a `?` inside a dash aside (`register-derived-constitutive.md`), 1 a parenthesised enumerator `(1)` (`ADR-023-tutorial-rewrite.md`), and 2 not explained (`schema-pipeline.md`, `ADR.md`).
+So about a fifth of rumdl's findings are noise on this corpus, and it is the same kinds as on the fixture.
+Used as a check only (never `--fix`, which joins lines and would break the sealed files), `sentence-per-line` is a strict gate with these 9 false positives; whether that is acceptable depends on which convention the project keeps, which is the owner's decision.
+
+## PyMarkdown plugin: the rule written and tested
+
+Date: 2026-12-02. PyMarkdown 0.9.42 (`uv tool install pymarkdownlnt`).
+The plugin is [sentence-fixture/rule_sembr.py](sentence-fixture/rule_sembr.py), 131 lines: a port of the template's `sembr-sentence-end.cjs` (same heuristic, same abbreviation lists), so that the test compares engines, not heuristics.
+`run.sh pymarkdown` runs it over the fixture.
+
+| Check | Result |
+| --- | --- |
+| Fixture | 0 of 41 wrong (3 of 41 on the first run; the three fixes are below) |
+| Corpus, 164 files (the documentation-system copy, no exclusions) | the same 393 flagged lines as the template rule, file by file and line by line |
+| Time, the rule alone, 164 files | 6.8 s with PyMarkdown, 0.64 s with markdownlint-cli2 (about 10 times slower) |
+| Fixer | not written; the `fix` command and the plugin fix API exist, untested |
+
+What writing it taught (the API has no documentation: the page "Writing Rule Plugins" says `TBD`; everything below came from reading the source and from failed runs):
+
+- The file name decides the class name (`rule_sembr.py` must define `RuleSembr`), and the rule id must have the form `aaannn` (`SBR001`; `SEMBR001` is refused).
+- The parser hands text tokens with replacement markers (a `"` arrives as `\a"\a&quot;\a`), so a rule that reads `token_text` sees `&quot;`: `ParserHelper.remove_all_from_text` undoes it.
+  This was a false negative on `flag-closing-quote-then-sentence`.
+- Code spans, links and autolinks are tokens, so no masking regex is needed, but the filler of a code span must keep its backticks (they open a sentence: `flag-sentence-then-code-span`).
+- Tables and front matter are parsed only if the `markdown-tables` and `front-matter` extensions are enabled; without them `accept-two-sentences-in-table` fails.
+- Exit code 1 means both "findings" and "error" in the default scheme, as in mado; `--return-code-scheme explicit` gives a finding its own code (4), and `minimal` returns 0 on findings.
+  The first `run.sh` run counted a plugin load error as 29 findings.
+- Only the selected rule runs with `"plugins": {"selectively_enable_rules": true}` and `-e SBR001`.
+
+Reading: PyMarkdown is the only candidate that gives requirement 1 (no Node), 2 (the sentence rule, exactly the template's) and 5 (own rules) together.
+It does not make anything better than today's pair except removing Node: the same findings, ten times slower, an undocumented API, and a rule that has to be carried as Python next to the JavaScript one.
+If Node must go, this is the route, and the remaining work is the insert-only fixer, the editor integration (not tested) and the speed with all of its other rules enabled (not measured).
 
 ## Next test
 
@@ -260,7 +309,7 @@ Done above for English (documentation-system).
 Left:
 
 1. Take FR and DE files with hand-placed clause breaks (none in the corpora used so far).
-2. Run mdformat-slw and PyMarkdown through the fixture and over the documentation-system corpus.
+2. Run mdformat-slw through the fixture and over the documentation-system corpus (PyMarkdown is done above).
 3. Check whether each tool flags, rejoins or preserves the hand-placed breaks, and whether its fix converges.
 
 ## To verify

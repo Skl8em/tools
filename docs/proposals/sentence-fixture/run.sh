@@ -3,11 +3,11 @@
 # verdict in the file name: `accept-*` must raise no finding, `flag-*` must raise one.
 # A finding on an `accept` case is a false positive; none on a `flag` case is a miss.
 #
-# Usage: run.sh rumdl | markdownlint <path to the rule file> [rule name, default sentence-per-line]
+# Usage: run.sh rumdl | pymarkdown | markdownlint <path to the rule file> [rule name, default sentence-per-line]
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-tool=${1:?usage: run.sh rumdl | markdownlint <path to sentence-per-line.js>}
+tool=${1:?usage: run.sh rumdl | pymarkdown | markdownlint <path to sentence-per-line.js>}
 
 # Exit 0: no finding. Exit 1: findings. Anything else is a broken run, not a verdict.
 run() {
@@ -20,6 +20,15 @@ case "$tool" in
 rumdl)
   # The version is part of the result: RUMDL_VERSION, default 0.3.9.
   flagged() { run uvx rumdl@"${RUMDL_VERSION:-0.3.9}" check --config "$here/rumdl.toml" "$1"; }
+  ;;
+pymarkdown)
+  # The plugin is rule_sembr.py, next to this script; only its rule runs.
+  cfg=$(mktemp -d)/pymarkdown.json
+  trap 'rm -rf "$(dirname "$cfg")"' EXIT
+  printf '{"plugins":{"selectively_enable_rules":true},"extensions":{"markdown-tables":{"enabled":true},"front-matter":{"enabled":true}}}\n' >"$cfg"
+  # Its default scheme returns 1 for findings and for errors alike; `explicit` gives a finding its own code (4).
+  pm() { pymarkdown --return-code-scheme explicit --config "$cfg" --add-plugin "$here/rule_sembr.py" -e SBR001 scan "$1"; local c=$?; case $c in 0) return 0 ;; 4) return 1 ;; *) return 2 ;; esac; }
+  flagged() { run pm "$1"; }
   ;;
 markdownlint)
   rule=${2:?path to the rule file (documentation-system: docsys/src/docsys/markdownlint/sentence-per-line.js)}
