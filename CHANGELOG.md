@@ -18,6 +18,8 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+## [0.5.0] - 2026-12-02
+
 ### Breaking
 
 - The Markdown gate is rumdl, not markdownlint-cli2, and the convention is strict again: one sentence per line, no break inside a sentence.
