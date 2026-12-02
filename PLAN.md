@@ -68,7 +68,7 @@ Done: `9e02f1a`, CI green on `x86_64-linux` (run 46678268370) and `just check` g
 Cost: two toolchains that can drift, and CI never tests the `x86_64-darwin` one, so `just check` on the Intel Mac is its only gate.
 nixpkgs supports a release for about seven months [to verify], so 26.05's tools stop receiving fixes around the end of December 2026.
 
-Carried from item 3: `copier update` to v0.4.0 merged cleanly in documentality (item 8); docsys (`documentation-system/docsys`, still v0.3.0) is left, and item 3's last condition is met when it does too.
+Carried from item 3: done; documentality and docsys are both on v0.6.0 (item 6).
 
 ## 5. One source for the Python tool lower bounds
 
