@@ -18,6 +18,8 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+## [0.6.0] - 2026-12-02
+
 ### Breaking
 
 - MD076 (list item spacing) is on with `style = "tight"`: no blank line between the items of a list.
