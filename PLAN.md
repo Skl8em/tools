@@ -82,7 +82,7 @@ To take a tool release, run `uv lock --upgrade-package <tool>` here, then `just 
 
 Decided 2026-12-02 (owner; the proposal, section "Decision"): the convention is one sentence per line, no break inside a sentence, loosened to SemBr only when tools can check and fix it; the engine is rumdl for speed, run with `--fix`; its false positives are lived with and fixed upstream as a side project ([plan](docs/plans/rumdl-upstream.md), not started).
 Evaluation and numbers: the proposal; speed by `docs/proposals/bench/bench.sh` (rumdl 0.07 s, markdownlint-cli2 1.7 s on 164 files).
-State: released as v0.5.0 (2026-12-02), then MD076 made tight by default (Unreleased, Breaking): rumdl is the Markdown gate and the convention is strict.
+State: released as v0.5.0 and v0.6.0 (2026-12-02): rumdl is the Markdown gate, the convention is strict, and MD076 is tight.
 The pin is two versions (rumdl 0.3.4 built from source on `x86_64-darwin`, nixpkgs 26.11's 0.3.5 elsewhere), the owner's choice over a hash-pinned binary or one source-built version.
 
 Consequences, in order:
@@ -90,9 +90,9 @@ Consequences, in order:
 1. Done: the fixture takes the strict verdicts (five cases renamed `flag-*`, one made a single line).
 2. Done: one pin per system (above); both versions give 5 of 41 wrong on the fixture, all false positives.
 3. Done: the template (devShell, `.rumdl.toml`, justfile, answers, editor settings, `.gitignore`), the README, the tests: `tests/test_sentence_rule.py` runs rumdl, and the five failures are strict expected failures that point at the side plan.
-4. Done: v0.5.0 is tagged and pushed; MD076 `tight` waits in Unreleased for the next tag, a breaking one (numbering by README "Versioning").
-5. Partly done: documentality and docsys are on v0.5.0 (branches `adopt-tools-0.5`, CI green, not merged: the owner merges them, per documentality's phase 14 handover); documentality's ADR-021 is current again, and its sealed records are in `markdown_exclude`.
-   They take the tight MD076 with the next tag; their own `markdown_rules: {MD076: {style: tight}}` answer is then redundant.
+4. Done: v0.5.0 and v0.6.0 (MD076 tight, breaking) are tagged and pushed.
+5. Done but not merged: documentality and docsys are on v0.6.0 (branches `adopt-tools-0.5`, CI green); the owner merges them, per documentality's phase 14 handover.
+   Documentality's ADR-021 is current again, and its seventeen sealed records are in `markdown_exclude`.
 6. Done: the base stack of VS Code extensions has `rvben.rumdl` (doctor and `~/.config`, 2026-12-02); [UPSTREAM-DECISIONS](UPSTREAM-DECISIONS.md) D2 still records the decision.
 
 Open: whether the rumdl extension shows what `just check` shows (not tested: no editor in the session), and a Zed integration (Zed has no Markdown diagnostics).
