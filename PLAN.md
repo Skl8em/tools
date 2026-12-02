@@ -91,7 +91,8 @@ Consequences, in order:
 2. Done: one pin per system (above); both versions give 5 of 41 wrong on the fixture, all false positives.
 3. Done: the template (devShell, `.rumdl.toml`, justfile, answers, editor settings, `.gitignore`), the README, the tests: `tests/test_sentence_rule.py` runs rumdl, and the five failures are strict expected failures that point at the side plan.
 4. Done: v0.5.0 is tagged and pushed; MD076 `tight` waits in Unreleased for the next tag, a breaking one (numbering by README "Versioning").
-5. Partly done: documentality and docsys are on v0.5.0 (branches `adopt-tools-0.5`, CI green, not merged: the owner merges them, per documentality's phase 14 handover); documentality's ADR-021 is current again, and its sealed records are in `markdown_exclude`. They take the tight MD076 with the next tag; their own `markdown_rules: {MD076: {style: tight}}` answer is then redundant.
+5. Partly done: documentality and docsys are on v0.5.0 (branches `adopt-tools-0.5`, CI green, not merged: the owner merges them, per documentality's phase 14 handover); documentality's ADR-021 is current again, and its sealed records are in `markdown_exclude`.
+   They take the tight MD076 with the next tag; their own `markdown_rules: {MD076: {style: tight}}` answer is then redundant.
 6. Done: the base stack of VS Code extensions has `rvben.rumdl` (doctor and `~/.config`, 2026-12-02); [UPSTREAM-DECISIONS](UPSTREAM-DECISIONS.md) D2 still records the decision.
 
 Open: whether the rumdl extension shows what `just check` shows (not tested: no editor in the session), and a Zed integration (Zed has no Markdown diagnostics).
