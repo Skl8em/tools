@@ -18,6 +18,26 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+### Breaking
+
+- The Markdown gate is rumdl, not markdownlint-cli2, and the convention is strict again: one sentence per line, no break inside a sentence.
+  A Markdown project that was green can fail `just check`, with findings from rules markdownlint does not have (rumdl adds some) and from the sentence rule, which now also flags a break inside a sentence.
+  To go on: run `just fix`, which runs `rumdl check --fix` and joins or splits the lines; read the diff, since the fixer rewrites text.
+  A file whose text must not change (a sealed record) goes in `markdown_exclude`.
+  The relaxed rule of v0.4.0, `sembr-sentence-end`, is gone; Semantic Line Breaks may return when a tool can check and fix them without false positives.
+- `markdown_custom_rules` is removed, since rumdl has no custom rules.
+  A project that set it keeps its own rule only by running it outside the template's gate.
+- `markdown_rules` now configures rumdl: `false` disables a rule, `true` enables an opt-in one, a mapping sets its options.
+  A mapping written for markdownlint (`{MD033: false}`) still works; one that sets options in markdownlint's names does not.
+- `.markdownlint-cli2.jsonc` and `markdownlint-rules/` are no longer rendered, and `.rumdl.toml` replaces them.
+  `copier update` removes the old files when the project has not edited them.
+- The recommended VS Code extension is `rvben.rumdl`, not `DavidAnson.vscode-markdownlint`, and `.vscode/settings.json` sets `rumdl.server.path` to `rumdl`, so the editor fails when the devShell is not on the PATH instead of using a bundled binary.
+
+### Tools
+
+- The devShell has rumdl instead of markdownlint-cli2: 0.3.5 from nixpkgs 26.11, and 0.3.4 built from source on `x86_64-darwin`, where nixpkgs 26.05's rustc cannot build 0.3.5.
+  Two versions, until that system moves to a newer release; both give the same result on the sentence fixture.
+
 ## [0.4.0] - 2026-12-01
 
 ### Breaking

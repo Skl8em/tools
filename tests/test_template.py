@@ -20,7 +20,7 @@ import pytest
 
 ROOT: Final = Path(__file__).resolve().parent.parent
 
-Answers = dict[str, str | bool | list[str] | dict[str, bool | dict[str, bool]]]
+Answers = dict[str, str | bool | list[str] | dict[str, bool | dict[str, bool | int]]]
 
 BASE_ANSWERS: Final[Answers] = {
     "project_name": "example-project",
@@ -50,16 +50,14 @@ PYTHON_SKELETON_FILES: Final = {
     "src/example_project/py.typed",
     "tests/test_import.py",
 }
-SEMBR_RULE: Final = "markdownlint-rules/sembr-sentence-end.cjs"
-MARKDOWN_FILES: Final = {".markdownlint-cli2.jsonc", SEMBR_RULE}
+MARKDOWN_FILES: Final = {".rumdl.toml"}
 
 # The files this repository keeps identical to what the template renders for it,
 # so that the configuration it distributes is the one its own code is checked with.
 MIRRORED_FILES: Final = (
     ".github/workflows/checks.yml",
     ".gitignore",
-    ".markdownlint-cli2.jsonc",
-    SEMBR_RULE,
+    ".rumdl.toml",
     ".vscode/extensions.json",
     ".vscode/settings.json",
     ".zed/settings.json",
@@ -283,14 +281,14 @@ def test_the_template_syntax_check_sees_text_and_skips_binary_files(tmp_path: Pa
                 "astral-sh.ty",
                 "charliermarsh.ruff",
                 "ms-python.python",
-                "davidanson.vscode-markdownlint",
+                "rvben.rumdl",
             },
             set[str](),
             id="python+markdown",
         ),
         pytest.param(
             ["markdown"],
-            {"davidanson.vscode-markdownlint"},
+            {"rvben.rumdl"},
             {"detachhead.basedpyright", "astral-sh.ty", "charliermarsh.ruff", "ms-python.python"},
             id="markdown only",
         ),
@@ -321,7 +319,7 @@ BASE_STACK: Final = {
     "ms-python.debugpy",
     "ms-python.vscode-python-envs",
     "tamasfe.even-better-toml",
-    "davidanson.vscode-markdownlint",
+    "rvben.rumdl",
 }
 
 
@@ -519,57 +517,47 @@ def test_no_python_exclusion_renders_no_exclusion_key(template: Path, tmp_path: 
     assert "ignore" not in pyright
 
 
-def test_markdown_exclusions_and_custom_rules_are_answers(template: Path, tmp_path: Path) -> None:
-    answers: Answers = {
-        **BASE_ANSWERS,
-        "languages": ["markdown"],
-        "markdown_exclude": ["theorising/**", "docsys/**"],
-        "markdown_custom_rules": ["./docsys/rule.js"],
-    }
+def markdown_table(project: Path, name: str) -> dict[object, object]:
+    """One table of the rendered `.rumdl.toml`, by name."""
+    parsed: object = tomllib.loads((project / ".rumdl.toml").read_text())  # pyright: ignore[reportAny]
+    assert is_mapping(parsed)
+    table = parsed[name]
+    assert is_mapping(table)
+    return table
+
+
+def test_markdown_exclusions_are_an_answer(template: Path, tmp_path: Path) -> None:
+    answers: Answers = {**BASE_ANSWERS, "languages": ["markdown"], "markdown_exclude": ["theorising/**", "docsys/**"]}
     project = rendered(template, tmp_path / "project", answers)
-    config = load_jsonc(project / ".markdownlint-cli2.jsonc")
-    assert is_mapping(config)
-    assert config["ignores"] == ["theorising/**", "docsys/**"]
-    assert config["customRules"] == [f"./{SEMBR_RULE}", "./docsys/rule.js"]
+    assert markdown_table(project, "global")["exclude"] == ["theorising/**", "docsys/**"]
 
 
 def test_markdown_rules_are_an_answer_merged_over_the_templates(template: Path, tmp_path: Path) -> None:
-    answers: Answers = {**BASE_ANSWERS, "languages": ["markdown"], "markdown_rules": {"MD033": False, "MD013": True}}
+    """False disables a rule, true enables an opt-in one, a mapping sets options over the template's."""
+    rules: dict[str, bool | dict[str, bool | int]] = {"MD033": False, "MD041": True, "MD013": {"line-length": 100}}
+    answers: Answers = {**BASE_ANSWERS, "languages": ["markdown"], "markdown_rules": rules}
     project = rendered(template, tmp_path / "project", answers)
-    config = load_jsonc(project / ".markdownlint-cli2.jsonc")
-    assert is_mapping(config)
-    rules = config["config"]
-    assert is_mapping(rules)
-    assert rules["MD033"] is False
-    assert rules["MD013"] is True  # the project's answer wins over the template's
-    assert rules["default"] is True
-    assert rules["MD024"] == {"siblings_only": True}
+    assert markdown_table(project, "global")["disable"] == ["MD033"]
+    assert markdown_table(project, "global")["extend-enable"] == ["MD041"]
+    assert markdown_table(project, "MD013") == {"line-length": 100, "reflow": True, "reflow-mode": "sentence-per-line"}
+    assert markdown_table(project, "MD024") == {"siblings-only": True}
 
 
-def test_no_markdown_exclusion_renders_no_ignores_key_and_the_templates_rule_alone(
-    template: Path, tmp_path: Path
-) -> None:
+def test_no_markdown_answer_renders_the_templates_rules_alone(template: Path, tmp_path: Path) -> None:
     project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["markdown"]})
-    config = load_jsonc(project / ".markdownlint-cli2.jsonc")
-    assert is_mapping(config)
-    assert "ignores" not in config
-    assert config["customRules"] == [f"./{SEMBR_RULE}"]
-    source = template / "template" / "{% if use_markdown %}markdownlint-rules{% endif %}" / "sembr-sentence-end.cjs"
-    assert (project / SEMBR_RULE).read_text() == source.read_text()
+    assert markdown_table(project, "global") == {}
+    assert markdown_table(project, "MD013") == {"line-length": 0, "reflow": True, "reflow-mode": "sentence-per-line"}
+    assert markdown_table(project, "MD024") == {"siblings-only": True}
 
 
-def test_the_sembr_rule_is_on_by_default_and_a_project_can_turn_it_off(template: Path, tmp_path: Path) -> None:
-    default = rendered(template, tmp_path / "default", {**BASE_ANSWERS, "languages": ["markdown"]})
-    config = load_jsonc(default / ".markdownlint-cli2.jsonc")
-    assert is_mapping(config)
-    assert is_mapping(config["config"])
-    assert config["config"]["default"] is True
-    assert "sembr-sentence-end" not in config["config"]
-    off: Answers = {**BASE_ANSWERS, "languages": ["markdown"], "markdown_rules": {"sembr-sentence-end": False}}
-    config = load_jsonc(rendered(template, tmp_path / "off", off) / ".markdownlint-cli2.jsonc")
-    assert is_mapping(config)
-    assert is_mapping(config["config"])
-    assert config["config"]["sembr-sentence-end"] is False
+def test_the_sentence_rule_is_on_by_default_and_a_project_can_turn_it_off(template: Path, tmp_path: Path) -> None:
+    off: Answers = {**BASE_ANSWERS, "languages": ["markdown"], "markdown_rules": {"MD013": False}}
+    assert markdown_table(rendered(template, tmp_path / "off", off), "global")["disable"] == ["MD013"]
+
+
+def test_a_markdown_project_ignores_the_cache_of_its_linter(template: Path, tmp_path: Path) -> None:
+    project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["markdown"]})
+    assert ".rumdl_cache/" in (project / ".gitignore").read_text().splitlines()
 
 
 def test_a_python_project_ignores_the_caches_of_its_tools(template: Path, tmp_path: Path) -> None:
@@ -683,7 +671,7 @@ def test_update_merges_a_new_template_version_into_local_edits(template: Path, t
         "languages": ["python", "markdown"],
         "python_skeleton": True,
         "python_exclude": ["legacy"],
-        "markdown_custom_rules": ["./rule.js"],
+        "markdown_rules": {"MD033": False},
     }
     project = rendered(source, tmp_path / "project", answers)
     pyproject = (project / "pyproject.toml").read_text()
@@ -709,21 +697,10 @@ def test_update_merges_a_new_template_version_into_local_edits(template: Path, t
     assert "line-length = 100" in (project / "ruff.toml").read_text()
     assert "local-cache/" in (project / ".gitignore").read_text()
     assert 'extend-exclude = ["legacy"]' in (project / "ruff.toml").read_text()
-    assert "./rule.js" in (project / ".markdownlint-cli2.jsonc").read_text()
+    assert markdown_table(project, "global")["disable"] == ["MD033"]
     assert not (project / "tests/test_import.py").exists()
     assert (project / "pyproject.toml").read_text() == pyproject
     assert "_commit: v0.2.0" in (project / ".copier-answers.yml").read_text()
-
-
-def test_the_devshell_markdownlint_is_the_release_pinned_in_nix_and_in_its_lockfile() -> None:
-    """The editor extension bundles one markdownlint-cli2: the gate must run that one (README, 'Pins')."""
-    pinned = re.search(r'version = "([0-9.]+)";', (ROOT / "nix/dev-shell.nix").read_text())
-    assert pinned is not None
-    lockfile: object = json.loads((ROOT / "nix/markdownlint-cli2/package-lock.json").read_text())  # pyright: ignore[reportAny]
-    assert is_mapping(lockfile)
-    assert lockfile["version"] == pinned.group(1)
-    banner = run(["markdownlint-cli2", "--help"], cwd=ROOT)
-    assert f"markdownlint-cli2 v{pinned.group(1)} " in output(banner)
 
 
 def test_mkdevshell_refuses_an_unknown_language(tools_flake: str, tmp_path: Path) -> None:

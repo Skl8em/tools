@@ -49,7 +49,7 @@ Why it is not a reversal of the rumdl evaluation of 2026-12-01: that evaluation 
 
 ## Candidates
 
-✓ documented · ~ partial or uncertain · ? not found · ✗ no
+✓ documented · ~ partial or uncertain · `?` not found · ✗ no
 
 | Tool | No Node | Sentence-end check | Insert-only fix | VS Code/Codium | Zed | Own rules |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -127,8 +127,8 @@ Verdicts decided with the owner:
 Verdicts proposed, to confirm:
 
 - A `[Medium confidence: ...]` tag or a parenthetical sentence is accepted on its own line and on the same line as its neighbour: the checker tolerates both, and the fixer never joins them.
-- A break after a comma, semicolon or dash, or before a word in the middle of a sentence, is accepted (requirement 2's relaxation).
-  This is the single biggest difference with the documentation-system rule, which flags them.
+- A break after a comma, semicolon or dash, or before a word in the middle of a sentence, was proposed as accepted (requirement 2's relaxation).
+  Reversed on 2026-12-02 (see "Decision"): these five cases are now `flag-*`, and the hyphenated-word case is one line.
 - A closing quote or a code span after a sentence end does not hide the boundary: two sentences on one line stay flagged.
 - Abbreviations, initials, decimals and URLs, in English, French and German, do not end a sentence.
 - Code blocks and tables are not checked.
@@ -286,8 +286,7 @@ The messages and rumdl's own documentation (`docs/md013.md`) sort them into thre
 
 So the first group is a choice of convention, the second is a gap or a heuristic limit, the third is an unsettled question that the fixture decided one way (tolerate both) and rumdl decides another (the aside belongs to a sentence, side unpredictable).
 
-On the real corpus (documentation-system, 121 files after the repository's own exclusions; the template rule flags 36 lines there, none a false positive on inspection):
-rumdl flags 45 paragraphs in 26 files.
+On the real corpus (documentation-system, 121 files after the repository's own exclusions; the template rule flags 36 lines there, none a false positive on inspection): rumdl flags 45 paragraphs in 26 files.
 36 coincide with a finding of the template rule (a coarse match: a rumdl finding within 15 lines of one).
 Of the 9 others, read in the source: 4 are a parenthesis on its own line (`writing/rules.md`, `structuring/concepts.md`, `steering/environment.md`, `tutorial-revision-plan.md`), 1 a colon followed by a line break (`content-hash-fixity.md`), 1 a `?` inside a dash aside (`register-derived-constitutive.md`), 1 a parenthesised enumerator `(1)` (`ADR-023-tutorial-rewrite.md`), and 2 not explained (`schema-pipeline.md`, `ADR.md`).
 So about a fifth of rumdl's findings are noise on this corpus, and it is the same kinds as on the fixture.
@@ -297,12 +296,13 @@ Used as a check only (never `--fix`, which joins lines and would break the seale
 
 Date: 2026-12-02.
 PyMarkdown 0.9.42 (`uv tool install pymarkdownlnt`).
-The plugin is [sentence-fixture/rule_sembr.py](sentence-fixture/rule_sembr.py), 131 lines: a port of the template's `sembr-sentence-end.cjs` (same heuristic, same abbreviation lists), so that the test compares engines, not heuristics.
-`run.sh pymarkdown` runs it over the fixture.
+The plugin was `docs/proposals/sentence-fixture/rule_sembr.py`, 131 lines, a port of the template's former `sembr-sentence-end.cjs` (same heuristic, same abbreviation lists), so that the test compares engines, not heuristics.
+It was removed on 2026-12-02, with the `pymarkdown` mode of `run.sh`: it implements the relaxed convention, depends on a package this repository does not use, and the gate no longer needs it.
+`git show f6c4490:docs/proposals/sentence-fixture/rule_sembr.py` gives it back.
 
 | Check | Result |
 | --- | --- |
-| Fixture | 0 of 41 wrong (3 of 41 on the first run; the three fixes are below) |
+| Fixture (relaxed verdicts of that day) | 0 of 41 wrong (3 of 41 on the first run; the three fixes are below) |
 | Corpus, 164 files (the documentation-system copy, no exclusions) | the same 393 flagged lines as the template rule, file by file and line by line |
 | Time, the rule alone, 164 files | 6.8 s with PyMarkdown, 0.64 s with markdownlint-cli2 (about 10 times slower) |
 | Fixer | not written; the `fix` command and the plugin fix API exist, untested |
@@ -333,7 +333,8 @@ Left:
 
 ## To verify
 
-- rumdl `check` flags clause breaks in `sentence-per-line`? (pilot: not isolated, 13 false positives mixed in).
+- rumdl `check` flags clause breaks in `sentence-per-line`?
+  (pilot: not isolated, 13 false positives mixed in).
 - Sentence detection in rumdl for FR/DE.
 - Whether the rumdl VS Code extension bundles its binary, and whether rumdl has a custom-rule API (not found in the docs).
 - Zed support for the tools marked `?`.

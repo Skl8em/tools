@@ -16,37 +16,32 @@ let
   # runs on it, and CI runners can test older ones down to a project's `python_min`.
   python = pkgs.python314;
 
-  # markdownlint-cli2 at the release the VS Code markdownlint extension bundles, which is newer
-  # than nixpkgs 26.05's (0.21.0) and older than 26.11's (0.24.2): the editor and the gate must run the same engine, or a rule
-  # can flag a file in one and not the other. nixpkgs builds it from a lockfile of its own, so the
-  # one for this release is kept here (nix/markdownlint-cli2/package-lock.json, generated with
-  # `npm install --package-lock-only` in upstream's checkout). To follow a new extension release:
-  # change `version`, regenerate the lockfile, set both hashes to `lib.fakeHash` and copy the real
-  # ones from the errors. Drop all of this once nixpkgs ships a release at least as new.
-  markdownlint-cli2 = pkgs.markdownlint-cli2.overrideAttrs (
-    old:
-    let
-      version = "0.23.2";
-      src = pkgs.fetchFromGitHub {
-        owner = "DavidAnson";
-        repo = "markdownlint-cli2";
-        tag = "v${version}";
-        hash = "sha256-nWKkQdzwm+jLoZYs25USsdbRwXj++aS1tif2ro4FsBI=";
-      };
-      postPatch = ''
-        rm -f .npmrc
-        ln -s ${./markdownlint-cli2/package-lock.json} package-lock.json
-      '';
-    in
-    {
-      inherit version src postPatch;
-      npmDeps = pkgs.fetchNpmDeps {
-        inherit src postPatch;
-        name = "${old.pname}-${version}-npm-deps";
-        hash = "sha256-9O5DHVCcVwbrjg4RTdc/OwOzQW01ERH4A287NZsTIzI=";
-      };
-    }
-  );
+  # rumdl, the Markdown linter and fixer (README, "Line breaks"). nixpkgs 26.11 ships 0.3.5, which
+  # passes the sentence fixture as 0.3.4 does; 26.05, the last release with x86_64-darwin, ships
+  # 0.1.94, which does not (24 of 41 cases wrong), and 0.3.5 and later do not build on its rustc
+  # (1.95: they need 1.98). So x86_64-darwin builds 0.3.4, the newest that does, from source: two
+  # versions across the systems, until the Intel Mac moves to a release with a newer rustc (then
+  # drop the override). To change it: set `version`, then both hashes to `lib.fakeHash` and copy
+  # the real ones from the errors. Tests are off: they need the network and take most of the build.
+  rumdl =
+    if system == "x86_64-darwin" then
+      pkgs.rumdl.overrideAttrs (_: rec {
+        version = "0.3.4";
+        src = pkgs.fetchFromGitHub {
+          owner = "rvben";
+          repo = "rumdl";
+          tag = "v${version}";
+          hash = "sha256-aTBdIbo52YQKNmoVnlEP1qNbNv25WjHRQp1C+otdeX0=";
+        };
+        cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
+          inherit src;
+          name = "rumdl-${version}-vendor";
+          hash = "sha256-bYRL2Z2fQFJN1EloBL0ioklp3Es/2bDRZWXoLVsYtro=";
+        };
+        doCheck = false;
+      })
+    else
+      pkgs.rumdl;
 
   byLanguage = {
     python = {
@@ -62,7 +57,7 @@ let
       };
     };
     markdown = {
-      packages = [ markdownlint-cli2 ];
+      packages = [ rumdl ];
       env = { };
     };
   };

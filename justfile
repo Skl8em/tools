@@ -18,13 +18,13 @@ check: _devshell lint typecheck test licensing
 fix: _devshell
     uv run --locked ruff format .
     uv run --locked ruff check --fix .
-    markdownlint-cli2 --fix
+    rumdl check --fix
     nixfmt flake.nix nix/*.nix
 
 lint: _devshell
     uv run --locked ruff format --check .
     uv run --locked ruff check .
-    markdownlint-cli2
+    rumdl check
     nixfmt --check flake.nix nix/*.nix
 
 # basedpyright and ty, both gates; the second runs even when the first fails

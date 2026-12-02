@@ -9,6 +9,8 @@ Valid until each item's "Here" list is done; then fold the decision into the REA
 Decided 2026-11-02.
 Applied to the template and folded into the README's [Decisions](README.md#decisions), except:
 
+- [ ] The base stack in nix-config and nixos-config (`vscode-extensions.json`) holds `DavidAnson.vscode-markdownlint`.
+  This repository's template now recommends `rvben.rumdl` (PLAN item 6), and `BASE_STACK` in `tests/test_template.py` lists it in markdownlint's place: add it to both lists with a pinned version, and drop the markdownlint extension once no project needs it.
 - [ ] Twelve of the owner's public repositories have no `.vscode/extensions.json`.
   Adopting this template ([PLAN](PLAN.md) step 3) is the way to give them one, rather than writing each list by hand.
 

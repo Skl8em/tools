@@ -1,6 +1,9 @@
 # Rendered from the tools template: change it there, then `copier update`.
 .direnv/
 result
+{%- if use_markdown %}
+.rumdl_cache/
+{%- endif %}
 {%- if use_python %}
 .venv/
 __pycache__/

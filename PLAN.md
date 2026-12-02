@@ -82,19 +82,20 @@ To take a tool release, run `uv lock --upgrade-package <tool>` here, then `just 
 
 Decided 2026-12-02 (owner; the proposal, section "Decision"): the convention is one sentence per line, no break inside a sentence, loosened to SemBr only when tools can check and fix it; the engine is rumdl for speed, run with `--fix`; its false positives are lived with and fixed upstream as a side project ([plan](docs/plans/rumdl-upstream.md), not started).
 Evaluation and numbers: the proposal; speed by `docs/proposals/bench/bench.sh` (rumdl 0.07 s, markdownlint-cli2 1.7 s on 164 files).
-State: decided, nothing implemented; the template still ships markdownlint-cli2 and the relaxed `sembr-sentence-end` (v0.4.0).
+State: implemented in the working tree on 2026-12-02, not released: rumdl is the Markdown gate and the convention is strict; `just check` passes locally.
+The pin is two versions (rumdl 0.3.4 built from source on `x86_64-darwin`, nixpkgs 26.11's 0.3.5 elsewhere), the owner's choice over a hash-pinned binary or one source-built version.
 
-Consequences, in order (each a commit; the fixture first, since it is the specification):
+Consequences, in order:
 
-1. The fixture takes the strict verdicts: the six cases of a break inside a sentence become `flag-*`.
-2. One rumdl for every toolchain: nixpkgs gives 0.1.94 (26.05) and 0.3.5 (26.11), upstream is 0.3.10 and needs rustc 1.98.
-   Open: build from source, or pin a release binary.
-3. The template: rumdl replaces markdownlint-cli2 and `sembr-sentence-end` (devShell, rumdl configuration, justfile, the `markdown_*` answers, VS Code and Zed settings, CI, README "Line breaks" and "Known gaps"); `tests/test_sentence_rule.py` runs rumdl, and the cases rumdl still gets wrong are strict expected failures that point at the side plan.
-4. A breaking release (the answers change), numbered by README "Versioning".
-5. Adopted projects update by `copier update`; documentality's ADR-021 ("one sentence per line") is current again, so its open point 7 closes the other way.
+1. Done: the fixture takes the strict verdicts (five cases renamed `flag-*`, one made a single line).
+2. Done: one pin per system (above); both versions give 5 of 41 wrong on the fixture, all false positives.
+3. Done: the template (devShell, `.rumdl.toml`, justfile, answers, editor settings, `.gitignore`), the README, the tests: `tests/test_sentence_rule.py` runs rumdl, and the five failures are strict expected failures that point at the side plan.
+4. To do: release it, a breaking one (the CHANGELOG entry is written under Unreleased; numbering by README "Versioning").
+5. To do: adopted projects update by `copier update`; documentality's ADR-021 ("one sentence per line") is current again, so its open point 7 closes the other way, and its sealed records go in `markdown_exclude`.
+6. To do (owner): the base stack of VS Code extensions, outside this repository ([UPSTREAM-DECISIONS](UPSTREAM-DECISIONS.md) D2).
 
-Open: the editor extension (rumdl's, not tested), and whether markdownlint-cli2 stays beside rumdl during the transition.
-Zed has no Markdown diagnostics under either engine.
+Open: whether the rumdl extension shows what `just check` shows (not tested: no editor in the session), and a Zed integration (Zed has no Markdown diagnostics).
+Side project, not started: [rumdl upstream](docs/plans/rumdl-upstream.md).
 
 ## 7. Further languages, when a project needs them
 

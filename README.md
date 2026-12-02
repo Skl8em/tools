@@ -23,7 +23,7 @@ Tools in use:
 - ruff
 - basedpyright
 - ty
-- markdownlint
+- rumdl
 - pytest
 
 IDEs to support:
@@ -52,7 +52,7 @@ Three things must agree for the editor and CI to report the same thing, and this
    Development runs on the newest Python; the older ones down to `python_min` are for the runners to test, not for the devShell.
 2. **Configuration** lives in the project, rendered from [`template/`](template) by [Copier](https://copier.readthedocs.io), which records the answers in `.copier-answers.yml`.
    `copier update` merges a newer template into the project three ways, keeping the project's own edits.
-   The rules live in the tools' own files (`ruff.toml`, `pyrightconfig.json`, `ty.toml`, `.markdownlint-cli2.jsonc`); `.vscode/settings.json` and `.zed/settings.json` only point the editors at the `.venv` binaries.
+   The rules live in the tools' own files (`ruff.toml`, `pyrightconfig.json`, `ty.toml`, `.rumdl.toml`); `.vscode/settings.json` and `.zed/settings.json` only point the editors at the `.venv` binaries.
 3. **Invocation** is the same everywhere: `just check`, inside the devShell, locally and in CI (`.github/workflows/checks.yml`, or `.gitlab-ci.yml` when the `forge` answer is `gitlab`).
    The justfile refuses to run outside the devShell, where another version of a tool could be on the PATH.
 
@@ -68,7 +68,7 @@ A project gets:
 | `.vscode/extensions.json` | template, GitHub projects only | the extensions to recommend to contributors; a GitLab project has none, which means the owner's base stack |
 | `.zed/settings.json` | template | Zed runs the same language servers |
 | `ruff.toml`, `pyrightconfig.json`, `ty.toml` | template | Python rules (Python projects); the project's exclusions come from one answer |
-| `.markdownlint-cli2.jsonc` | template | Markdown rules (Markdown projects); the project's ignores and custom rules come from its answers |
+| `.rumdl.toml` | template | Markdown rules (Markdown projects); the project's exclusions and rules come from its answers |
 | `project.just` | project | the project's own recipes and the `project-<step>` hooks of the gate; the template never writes it |
 | `pyproject.toml`, `src/<package>/`, `tests/test_import.py` | project | skeleton of a new package, rendered once, never updated |
 
@@ -102,7 +102,7 @@ The devShell runs Python 3.14, so the project must resolve and pass its tests on
 **The template replaces `.gitignore` and `justfile` wholesale.**
 They are template-owned files, and Copier has no earlier render to merge a project's own lines into at the first copy.
 `git add --all`, the next step of a new project, would stage the loss: a project whose `.gitignore` kept personal data (`*.pdf`, `*.xlsx`) out of git would commit it.
-So, for an existing project, first move its tool exclusions out of `pyproject.toml` and its markdownlint ignores and rules out of its own config into the answers of [the next section](#extending-the-template-from-a-project) (the template's files replace those tables), then, in order:
+So, for an existing project, first move its tool exclusions out of `pyproject.toml` and its Markdown linter's ignores and rules out of its own config into the answers of [the next section](#extending-the-template-from-a-project) (the template's files replace those tables), then, in order:
 
 1. Commit or stash everything first, so that `git diff` shows only what the copy changed.
 2. Run `copier copy`, and answer *no* when it asks to overwrite a file you want to keep as it is.
@@ -121,9 +121,8 @@ A project never edits what it must keep across `copier update`; it uses one of t
 | To | Use | Where it lands |
 | --- | --- | --- |
 | skip paths in every Python tool | the `python_exclude` answer, a YAML list | `extend-exclude` in `ruff.toml`, `exclude` and `ignore` in `pyrightconfig.json`, `[src] exclude` in `ty.toml` |
-| skip Markdown files | the `markdown_exclude` answer, a list of globs | `ignores` in `.markdownlint-cli2.jsonc` |
-| set or override markdownlint rules | the `markdown_rules` answer, a YAML mapping such as `{MD033: false}` | `config` in `.markdownlint-cli2.jsonc`, over the template's own rules |
-| add markdownlint rules of its own | the `markdown_custom_rules` answer, a list of module paths | `customRules` in `.markdownlint-cli2.jsonc` |
+| skip Markdown files | the `markdown_exclude` answer, a list of globs | `exclude` in `.rumdl.toml` |
+| set or override rumdl rules | the `markdown_rules` answer, a YAML mapping: `false` disables a rule (`{MD033: false}`), `true` enables an opt-in one, a mapping sets options (`{MD013: {line-length: 100}}`) | `disable`, `extend-enable` and the rule's table in `.rumdl.toml`, over the template's own options |
 | check out submodules, or the full history, in CI | the `ci_submodules` and `ci_full_history` answers | the checkout step (GitHub), `GIT_SUBMODULE_STRATEGY` and `GIT_DEPTH` (GitLab) |
 | run tests that are not a pytest suite | the `python_tests` answer *no*, and a `project-test` recipe | `just test` runs the project's recipe alone |
 | add a step to the gate, or its own recipes | `project.just` | after each of `setup`, `fix`, `lint`, `typecheck`, `test` and `licensing`, `just` runs `project-<step>` if the file defines it; a failing hook fails the gate |
@@ -150,13 +149,13 @@ nix develop --command just check       # everything, including rendering project
 
 Projects receive a release through `copier update` when it is tagged: see [Versioning](#versioning).
 
-This repository uses the configuration it distributes: a test fails when its own `ruff.toml`, `pyrightconfig.json`, `ty.toml`, `.markdownlint-cli2.jsonc`, `.gitignore`, `.vscode/`, `.zed/` or CI workflow differ from what the template renders with [`tests/repo-answers.json`](tests/repo-answers.json).
+This repository uses the configuration it distributes: a test fails when its own `ruff.toml`, `pyrightconfig.json`, `ty.toml`, `.rumdl.toml`, `.gitignore`, `.vscode/`, `.zed/` or CI workflow differ from what the template renders with [`tests/repo-answers.json`](tests/repo-answers.json).
 To re-render them after a template change:
 
 ```sh
 tmp=$(mktemp -d) && cp -r copier.yml template "$tmp/" \
   && copier copy --defaults --quiet --data-file tests/repo-answers.json "$tmp" "$tmp/out" \
-  && for f in .github/workflows/checks.yml .gitignore .markdownlint-cli2.jsonc .vscode/extensions.json \
+  && for f in .github/workflows/checks.yml .gitignore .rumdl.toml .vscode/extensions.json \
       .vscode/settings.json .zed/settings.json pyrightconfig.json ruff.toml ty.toml; do cp "$tmp/out/$f" "$f"; done
 ```
 
@@ -164,38 +163,36 @@ Adding a language means an entry in `byLanguage` in [`nix/dev-shell.nix`](nix/de
 
 ## Line breaks
 
-Markdown is written with [Semantic Line Breaks](https://sembr.org/) ([specification](https://github.com/sembr/specification), SemBr): a line break after each substantial unit of thought, which Markdown renders as a space, so the page does not change.
-A change to one sentence or clause then shows in git as a change to one line, not a reflowed paragraph.
+Markdown is written with one sentence per line and no break inside a sentence.
+A line break renders as a space, so the page does not change, and a change to one sentence shows in git as a change to one line, not a reflowed paragraph.
 
-The gate enforces what a machine can check, and no more.
-The rule is `markdownlint-rules/sembr-sentence-end.cjs`, a markdownlint rule the template renders into every Markdown project and switches on (`sembr-sentence-end`, also `SEMBR001`):
+This is the strict form of [Semantic Line Breaks](https://sembr.org/) ([specification](https://github.com/sembr/specification), SemBr), chosen on 2026-12-02 ([the decision](docs/proposals/markdown-linter-summary.md#decision)).
+It satisfies SemBr rule 4 (a break after each sentence, a MUST), and it can be loosened to SemBr later, with breaks after clauses left to the author, without rewriting any text, since text with one sentence per line already follows the looser rule.
 
-| SemBr rule | Strength | Enforced |
-| --- | --- | --- |
-| 4: a break after each sentence (`.` `!` `?`) | MUST | yes: two sentences on one line are flagged |
-| 9: no break inside a hyphenated word | MUST NOT | yes |
-| 5, 6, 8: breaks after clauses and list items | SHOULD / MAY | no: the author's choice, and a sentence split over several lines is fine |
-| 12: lines of at most 80 characters | RECOMMENDED | no: MD013 stays off, since a line is as long as its sentence |
+The gate is rumdl's `MD013` in `sentence-per-line` mode, which the template renders into `.rumdl.toml` (`line-length = 0`, since a line is as long as its sentence).
+`just lint` flags a line that holds two sentences and a sentence that spans two lines, a break after a comma, a dash or a colon included.
+`just fix` runs `rumdl check --fix`, which joins and splits the lines to match.
+It rewrites text, so read the diff, and put a file whose text must not change (a sealed record) in the `markdown_exclude` answer.
 
 What decides a case is the sentence fixture, [docs/proposals/sentence-fixture](docs/proposals/sentence-fixture): one file per case, and the file name is the verdict (`accept-*` raises no finding, `flag-*` raises one).
-`tests/test_sentence_rule.py` runs the rule over all of them, so a change to the convention is a change to a case first.
-Any other engine is judged by the same cases (PLAN item 6).
+`tests/test_sentence_rule.py` runs rumdl over all of them, so a change to the convention is a change to a case first.
 
-Where the convention goes beyond or below the SemBr text, on purpose:
+Where the convention goes beyond the SemBr text, on purpose:
 
-- A sentence in brackets, `(...)` or `[Medium confidence: ...]`, may follow another sentence on the same line: an aside is not a unit of thought of its own, and flagging it makes an error list nobody trusts.
 - A bold lead-in, `**Title.** Rest`, is two sentences: break after the title.
-- Sentence ends are found by a heuristic: English, French and German abbreviations, initials (`J. Smith`, `z. B.`) and numbers do not end a sentence.
-  It prefers a miss to a false positive, so a sentence ending in a single capital letter or a number (`plan B. Then`) is not flagged.
-- Code blocks, tables, headings and front matter are not read; code spans and link text are masked.
+- A sentence in brackets, `(...)` or `[Medium confidence: ...]`, goes on the line of the sentence it follows.
+  On a line of its own, rumdl joins it to a neighbour and flags it (a known gap, below).
+- Code blocks, tables, headings and front matter are not read.
 
-A project that keeps its own rule, or does not want this one, turns it off in `.copier-answers.yml`:
+Known gaps: rumdl gets 5 of the 41 cases wrong, all false positives, and the tests expect exactly these to fail so that a rumdl release that fixes one is noticed.
+They are a bracketed aside on a line of its own (3 cases), an initial chain after a lowercase word (`and R. C. Martin`), and the German abbreviations `z. B.` and `d. h.`.
+The fixes are a side project ([plan](docs/plans/rumdl-upstream.md)).
+
+A project that does not want the rule turns it off in `.copier-answers.yml`:
 
 ```yaml
-markdown_rules: {sembr-sentence-end: false}
+markdown_rules: {MD013: false}
 ```
-
-There is no fixer yet: it would only insert breaks, never join lines, so that it stays idempotent and never undoes an author's clause break.
 
 ## Versioning
 
@@ -246,10 +243,11 @@ Copier's `_migrations` could repair a project during an update; none is used so 
 
 ## Pins
 
-`nix/dev-shell.nix` pins **markdownlint-cli2** itself, at the release the VS Code markdownlint extension bundles (0.23.2), not the one nixpkgs ships (0.21.0 in 26.05, 0.24.2 in 26.11): the editor and the gate must run one engine, or a rule flags a file in one and not the other.
-The lockfile nixpkgs builds it from is kept in `nix/markdownlint-cli2/package-lock.json`, and a test fails when the version in the Nix file, the lockfile and the binary on the PATH differ.
-To follow a new extension release, change `version`, regenerate the lockfile (`npm install --package-lock-only --ignore-scripts` in upstream's checkout of the tag), set both hashes to `lib.fakeHash` and copy the real ones from the build errors.
-The cost is a lockfile to keep by hand until nixpkgs catches up; the alternative, downgrading the extension, would leave the editor on the older engine only by a setting nobody sees.
+`nix/dev-shell.nix` gives the devShell **rumdl** at two versions: nixpkgs 26.11's (0.3.5) on every system but `x86_64-darwin`, and 0.3.4 built from source there.
+nixpkgs 26.05, the last release with `x86_64-darwin`, ships rumdl 0.1.94, which gets 24 of the 41 fixture cases wrong, and 0.3.5 and later do not build on its rustc (1.95; they need 1.98).
+Both versions give the same result on the fixture; the cost is two toolchains that can drift, and CI never tests the `x86_64-darwin` one.
+To change the override, set `version`, then both hashes to `lib.fakeHash` and copy the real ones from the build errors; drop it when the Intel Mac moves to a release with a newer rustc.
+The VS Code extension runs the binary on the PATH (`rumdl.server.path` is `rumdl`), so the editor and the gate run one version, and it fails visibly when the devShell is not on the PATH.
 
 ## Decisions
 
@@ -277,11 +275,9 @@ Decisions taken outside this repository that it must follow are in [UPSTREAM-DEC
 
 ## Known gaps
 
-- The VS Code markdownlint extension bundles its own markdownlint engine, which can be newer than the CLI the devShell pins; Zed has no markdownlint integration here.
-  [rumdl](https://github.com/rvben/rumdl) (Rust, MIT, has a language server) could close both gaps, and was evaluated on 2026-12-01 (rumdl 0.3.10): not adopted.
-  Neither of its sentence modes expresses the line-break convention (11 and 13 of 41 fixture cases wrong), and it reports 47 findings on a corpus where markdownlint-cli2 reports none.
-  The pins are the markdownlint-cli2 version the editor extension bundles, and the template's own rule.
-  Reasons and what would change the verdict: [the proposal](docs/proposals/markdown-linter-summary.md), section "rumdl, evaluated".
+- Zed has no Markdown diagnostics here: rumdl has a language server, but Zed is not set up to run it [to verify that an extension exists].
+- rumdl's sentence rule has five known false positives (see "Line breaks"), and its fixer joins lines, so `just fix` on a Markdown file can rewrite text that has its own rhythm.
+  The evidence, and the other tools measured (markdownlint-cli2, mkdlint, mado, panache, PyMarkdown): [the proposal](docs/proposals/markdown-linter-summary.md).
 - ty does not yet catch an implicit `Any` entering at an untyped boundary (`json.loads`) and spreading through variables and arguments; basedpyright does, which is why both run.
   Measured with ty 0.0.95 and basedpyright 1.40.2.
 - `.venv` links to the devShell's interpreter in the Nix store; after `nix-collect-garbage`, re-run `just setup`.
@@ -301,4 +297,3 @@ Versions are those of nixpkgs 26.05; licences and activity were checked in Octob
 | LaTeX | [tex-fmt](https://github.com/WGUNDERWOOD/tex-fmt) 0.5 | ChkTeX (GPL) | [texlab](https://github.com/latex-lsp/texlab) 5.25 | tex-fmt: Rust, MIT; texlab: Rust, GPL-3.0 |
 | JavaScript | [Biome](https://github.com/biomejs/biome) 2.4 | Biome, or [oxlint](https://github.com/oxc-project/oxc) 1.65 | Biome | both Rust; Biome (Apache-2.0) formats and lints in one tool; oxlint (MIT) covers more ESLint rules |
 | Quarto | [panache](https://github.com/jolars/panache) 2.47 | panache | panache | Rust, MIT, young; `quarto` itself (1.9) renders and checks |
-| Markdown | rumdl | rumdl | rumdl | alternative to markdownlint-cli2, see [known gaps](#known-gaps) |

@@ -19,7 +19,7 @@ path = [
   "template/**",
   ".github/**",
   ".gitignore",
-  ".markdownlint-cli2.jsonc",
+  ".rumdl.toml",
   ".vscode/**",
   ".zed/**",
   "pyrightconfig.json",

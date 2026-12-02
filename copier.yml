@@ -110,20 +110,14 @@ python_exclude:
 
 markdown_exclude:
   type: yaml
-  help: Globs markdownlint skips, as a YAML list, e.g. ["theorising/**", "vendor/**"]
+  help: Globs rumdl skips, as a YAML list, e.g. ["theorising/**", "vendor/**"]
   default: []
   when: "{{ use_markdown }}"
 
 markdown_rules:
   type: yaml
-  help: "markdownlint rules the project sets or overrides, as a YAML mapping, e.g. {MD033: false}"
+  help: "rumdl rules the project sets, as a YAML mapping: false disables a rule, true enables an opt-in one, a mapping sets its options, e.g. {MD033: false, MD013: {line-length: 100}}"
   default: {}
-  when: "{{ use_markdown }}"
-
-markdown_custom_rules:
-  type: yaml
-  help: Custom markdownlint rule modules, as a YAML list of paths, e.g. ["./rules/sentence-per-line.js"]
-  default: []
   when: "{{ use_markdown }}"
 
 ci_submodules:

@@ -33,7 +33,7 @@ fix: _devshell
     uv run --locked ruff check --fix .
 {%- endif %}
 {%- if use_markdown %}
-    markdownlint-cli2 --fix
+    rumdl check --fix
 {%- endif %}
     @just _hook fix
 
@@ -43,7 +43,7 @@ lint: _devshell
     uv run --locked ruff check .
 {%- endif %}
 {%- if use_markdown %}
-    markdownlint-cli2
+    rumdl check
 {%- endif %}
     @just _hook lint
 {%- if use_python %}

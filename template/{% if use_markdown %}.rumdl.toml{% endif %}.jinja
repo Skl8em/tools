@@ -1,0 +1,45 @@
+{#- The template's options; a `markdown_rules` answer that is a mapping merges over them, `false` disables the rule, `true` enables an opt-in one. -#}
+{%- set rules = namespace(
+  options={
+    "MD013": {"line-length": 0, "reflow": true, "reflow-mode": "sentence-per-line"},
+    "MD024": {"siblings-only": true},
+  },
+  off=[],
+  on=[],
+) -%}
+{%- for rule, value in markdown_rules.items() -%}
+  {%- if value is mapping -%}
+    {%- set rules.options = dict(rules.options, **{rule: dict(rules.options.get(rule, {}), **value)}) -%}
+  {%- elif value is sameas false -%}
+    {%- set rules.off = rules.off + [rule] -%}
+  {%- elif value is sameas true -%}
+    {%- set rules.on = rules.on + [rule] -%}
+  {%- endif -%}
+{%- endfor -%}
+# Rendered from the tools template: change it there, then `copier update`.
+# Read by `just check` (rumdl, pinned by the devShell) and by the VS Code extension, which
+# runs the binary on the PATH (`rumdl.server.path` in .vscode/settings.json), so one version.
+#
+# The convention is one sentence per line, no break inside a sentence (README, "Line breaks"):
+# MD013 does it, in `sentence-per-line` mode, and `rumdl check --fix` joins and splits lines
+# to match. `line-length = 0` because a line is as long as its sentence.
+# MD024: sections may share a name under different parents.
+# The project's `markdown_exclude` and `markdown_rules` answers (.copier-answers.yml) follow.
+
+[global]
+{%- if markdown_exclude %}
+exclude = {{ markdown_exclude | tojson }}
+{%- endif %}
+{%- if rules.off %}
+disable = {{ rules.off | tojson }}
+{%- endif %}
+{%- if rules.on %}
+extend-enable = {{ rules.on | tojson }}
+{%- endif %}
+{%- for rule, options in rules.options.items() %}
+
+[{{ rule }}]
+{%- for key, value in options.items() %}
+{{ key }} = {{ value | tojson }}
+{%- endfor %}
+{%- endfor %}
