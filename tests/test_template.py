@@ -541,6 +541,7 @@ def test_markdown_rules_are_an_answer_merged_over_the_templates(template: Path, 
     assert markdown_table(project, "global")["extend-enable"] == ["MD041"]
     assert markdown_table(project, "MD013") == {"line-length": 100, "reflow": True, "reflow-mode": "sentence-per-line"}
     assert markdown_table(project, "MD024") == {"siblings-only": True}
+    assert markdown_table(project, "MD076") == {"style": "tight"}
 
 
 def test_no_markdown_answer_renders_the_templates_rules_alone(template: Path, tmp_path: Path) -> None:
@@ -548,6 +549,7 @@ def test_no_markdown_answer_renders_the_templates_rules_alone(template: Path, tm
     assert markdown_table(project, "global") == {}
     assert markdown_table(project, "MD013") == {"line-length": 0, "reflow": True, "reflow-mode": "sentence-per-line"}
     assert markdown_table(project, "MD024") == {"siblings-only": True}
+    assert markdown_table(project, "MD076") == {"style": "tight"}
 
 
 def test_the_sentence_rule_is_on_by_default_and_a_project_can_turn_it_off(template: Path, tmp_path: Path) -> None:

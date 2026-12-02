@@ -18,6 +18,13 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+### Breaking
+
+- MD076 (list item spacing) is on with `style = "tight"`: no blank line between the items of a list.
+  A Markdown project that was green can fail `just check` on a list with blank lines between items.
+  To go on: run `just fix`, which removes them (it changes how the list renders, from loose to tight, so read the diff), or keep a file as it is in `markdown_exclude`, or set `markdown_rules: {MD076: {style: consistent}}` (or `false`) in `.copier-answers.yml`.
+  The reason: the default, `consistent`, gave different verdicts on rumdl 0.3.4 (the Intel Mac's devShell) and 0.3.5 (CI), so one project could be green in one place and red in the other.
+
 ## [0.5.0] - 2026-12-02
 
 ### Breaking

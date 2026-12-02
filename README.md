@@ -170,6 +170,7 @@ This is the strict form of [Semantic Line Breaks](https://sembr.org/) ([specific
 It satisfies SemBr rule 4 (a break after each sentence, a MUST), and it can be loosened to SemBr later, with breaks after clauses left to the author, without rewriting any text, since text with one sentence per line already follows the looser rule.
 
 The gate is rumdl's `MD013` in `sentence-per-line` mode, which the template renders into `.rumdl.toml` (`line-length = 0`, since a line is as long as its sentence).
+It also renders MD076 with `style = "tight"`: no blank line between the items of a list.
 `just lint` flags a line that holds two sentences and a sentence that spans two lines, a break after a comma, a dash or a colon included.
 `just fix` runs `rumdl check --fix`, which joins and splits the lines to match.
 It rewrites text, so read the diff, and put a file whose text must not change (a sealed record) in the `markdown_exclude` answer.
