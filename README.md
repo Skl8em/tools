@@ -63,7 +63,7 @@ A project gets:
 | `flake.nix` | template | devShell from `tools.lib.mkDevShell` |
 | `justfile` | template | `setup`, `check`, `fix` and the steps of `check` |
 | `.github/workflows/checks.yml`, or `.gitlab-ci.yml` | template | `nix develop --command just check`; which one follows the `forge` question; none when the `ci` answer is *no* |
-| `REUSE.toml` | project, from the first copy | the licence of every file without its own header, by kind: code and anything unnamed under `license` (GPL-3.0-or-later), Markdown, Quarto and LaTeX under `prose_license` (CC-BY-SA-4.0), the configuration rendered from the template under `config_license` (CC0-1.0); answer the same licence three times for one throughout. Rendered only when absent, so a project's own licence map is never replaced, and a later answer reaches only new projects |
+| `REUSE.toml` | project, from the first copy | the licence of every file without its own header, by kind: code and anything unnamed under `license` (GPL-3.0-or-later), prose and figures under `prose_license` (CC-BY-SA-4.0), the configuration rendered from the template under `config_license` (CC0-1.0); answer the same licence three times for one throughout. Rendered only when absent, so a project's own licence map is never replaced, and a later answer reaches only new projects |
 | `.vscode/settings.json` | template | VS Code runs the `.venv` binaries |
 | `.vscode/extensions.json` | template, GitHub projects only | the extensions to recommend to contributors; a GitLab project has none, which means the owner's base stack |
 | `.zed/settings.json` | template | Zed runs the same language servers |
@@ -274,7 +274,7 @@ Decisions taken outside this repository that it must follow are in [UPSTREAM-DEC
 - Finder litter: a rendered `.gitignore` ignores `.DS_Store` itself, whatever the contributor's global git ignore holds, and `copier.yml` excludes it from renders; the owner's own global ignore (nix-config) is a second layer, not the one projects rely on.
 - Licensing: this repository's code is GPL-3.0-or-later; what projects receive (the template and the files mirrored from it) is CC0-1.0, so it imposes nothing on a project's own licence.
 - A licence per kind of file (2026-12-03): documentality (its ADR-043) and meta-project both split their `REUSE.toml` by hand into prose CC-BY-SA-4.0, code GPL-3.0-or-later and rendered configuration CC0-1.0, so the template asks for the three and renders the split.
-  Prose is matched by extension (`.md`, `.qmd`, `.tex`) and everything else falls under the code licence; data and other prose formats are the project's to add to its own map.
+  Prose and figures are matched by extension (`.md`, `.qmd`, `.Rmd`, `.tex`, `.rst`, `.typ`, `.adoc`, `.org`; `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.pdf`, `.eps`) and everything else falls under the code licence; data and any other format are the project's to add to its own map.
   A licence that matches no file is neither fetched by `just setup` nor flagged by `reuse lint`: a project's first Markdown file needs `just setup` again before `just check` passes.
 
 ## Known gaps

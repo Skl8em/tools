@@ -513,12 +513,34 @@ def licence_map(project: Path) -> list[tuple[str | list[str], str]]:
     return result
 
 
+PROSE_PATHS: Final = [
+    # Text
+    "**.md",
+    "**.qmd",
+    "**.Rmd",
+    "**.tex",
+    "**.rst",
+    "**.typ",
+    "**.adoc",
+    "**.org",
+    # Figures
+    "**.svg",
+    "**.png",
+    "**.jpg",
+    "**.jpeg",
+    "**.gif",
+    "**.webp",
+    "**.pdf",
+    "**.eps",
+]
+
+
 def test_licences_are_split_by_kind_of_file_by_default(template: Path, tmp_path: Path) -> None:
     """Code under `license`, prose under `prose_license`, the template's configuration under `config_license`."""
     project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["python", "markdown"]})
     (default, code), (prose_path, prose), (config_paths, config) = licence_map(project)
     assert (default, code) == ("**", "GPL-3.0-or-later")
-    assert (prose_path, prose) == (["**.md", "**.qmd", "**.tex"], "CC-BY-SA-4.0")
+    assert (prose_path, prose) == (PROSE_PATHS, "CC-BY-SA-4.0")
     assert config == "CC0-1.0"
     assert set(config_paths) == {
         ".copier-answers.yml",

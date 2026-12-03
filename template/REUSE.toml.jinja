@@ -12,9 +12,26 @@ SPDX-FileCopyrightText = "{{ copyright_holder }}"
 SPDX-License-Identifier = "{{ license }}"
 {%- if prose_license != license %}
 
-# Prose: Markdown, Quarto, LaTeX.
+# Prose and figures: the documents, and the images they show.
 [[annotations]]
-path = ["**.md", "**.qmd", "**.tex"]
+path = [
+  "**.md",
+  "**.qmd",
+  "**.Rmd",
+  "**.tex",
+  "**.rst",
+  "**.typ",
+  "**.adoc",
+  "**.org",
+  "**.svg",
+  "**.png",
+  "**.jpg",
+  "**.jpeg",
+  "**.gif",
+  "**.webp",
+  "**.pdf",
+  "**.eps",
+]
 precedence = "closest"
 SPDX-FileCopyrightText = "{{ copyright_holder }}"
 SPDX-License-Identifier = "{{ prose_license }}"
