@@ -239,8 +239,9 @@ Copier's `_migrations` could repair a project during an update; none is used so 
 ### Releasing
 
 1. Rename `## Unreleased` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD`, add a new empty `## Unreleased` above it, and list in **Breaking** every question the test names.
-2. `nix develop --command just check`.
-3. `git tag -a vX.Y.Z -m "vX.Y.Z"`, then push the commit and the tag.
+2. Commit, then `git tag -a vX.Y.Z -m "vX.Y.Z"`, without pushing: the change-log test wants a section per tag, so the gate fails until the tag exists.
+3. `nix develop --command just check`; if it fails, fix, then move the tag to the new commit (`git tag -d vX.Y.Z` and tag again).
+4. Push the commit and the tag.
 
 ## Pins
 
@@ -274,7 +275,8 @@ Decisions taken outside this repository that it must follow are in [UPSTREAM-DEC
 - Finder litter: a rendered `.gitignore` ignores `.DS_Store` itself, whatever the contributor's global git ignore holds, and `copier.yml` excludes it from renders; the owner's own global ignore (nix-config) is a second layer, not the one projects rely on.
 - Licensing: this repository's code is GPL-3.0-or-later; what projects receive (the template and the files mirrored from it) is CC0-1.0, so it imposes nothing on a project's own licence.
 - A licence per kind of file (2026-12-03): documentality (its ADR-043) and meta-project both split their `REUSE.toml` by hand into prose CC-BY-SA-4.0, code GPL-3.0-or-later and rendered configuration CC0-1.0, so the template asks for the three and renders the split.
-  Prose and figures are matched by extension (`.md`, `.qmd`, `.Rmd`, `.tex`, `.rst`, `.typ`, `.adoc`, `.org`; `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.pdf`, `.eps`) and everything else falls under the code licence; data and any other format are the project's to add to its own map.
+  Prose and figures are matched by extension (`.md`, `.qmd`, `.Rmd`, `.tex`, `.rst`, `.typ`, `.adoc`, `.org`; `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.pdf`, `.eps`) and everything else falls under the code licence.
+  `reuse` matches extensions case-sensitively, so the map also lists `.rmd`, `.PNG`, `.JPG`, `.JPEG` and `.PDF`; any other case variant falls under the code licence; data and any other format are the project's to add to its own map.
   A licence that matches no file is neither fetched by `just setup` nor flagged by `reuse lint`: a project's first Markdown file needs `just setup` again before `just check` passes.
 
 ## Known gaps

@@ -126,5 +126,6 @@ First pilot results: [markdown linter proposal](docs/proposals/markdown-linter-s
 ## 9. A licence per kind of file
 
 Raised from meta-project (2026-12-03): documentality (its ADR-043) and meta-project both split `REUSE.toml` by hand into prose CC-BY-SA-4.0, code GPL-3.0-or-later, rendered configuration CC0-1.0.
-Done (2026-12-03, not released): the template asks `prose_license` and `config_license` beside `license` and renders the split; README "How it works" and "Decisions" say how.
-It reaches only new projects, since `REUSE.toml` is the project's from the first copy; the next tag carries it under "Added".
+Done and released as v0.7.0 (2026-12-03): the template asks `prose_license` and `config_license` beside `license` and renders the split; README "How it works" and "Decisions" say how.
+Prose and figures are matched by extension, with the usual upper-case variants, since `reuse` matches case-sensitively.
+It reaches only new projects, since `REUSE.toml` is the project's from the first copy.

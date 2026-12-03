@@ -518,6 +518,7 @@ PROSE_PATHS: Final = [
     "**.md",
     "**.qmd",
     "**.Rmd",
+    "**.rmd",
     "**.tex",
     "**.rst",
     "**.typ",
@@ -526,11 +527,15 @@ PROSE_PATHS: Final = [
     # Figures
     "**.svg",
     "**.png",
+    "**.PNG",
     "**.jpg",
+    "**.JPG",
     "**.jpeg",
+    "**.JPEG",
     "**.gif",
     "**.webp",
     "**.pdf",
+    "**.PDF",
     "**.eps",
 ]
 
