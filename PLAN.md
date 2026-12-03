@@ -122,3 +122,11 @@ First pilot results: [markdown linter proposal](docs/proposals/markdown-linter-s
 - Semantic versioning: done 2026-12-01.
   The definition of "breaking", the numbering and the release steps are in README "Versioning"; the format is `CHANGELOG.md`; `tests/test_versioning.py` checks tag form, one change-log section per tag, and that a removed or default-less question is declared breaking.
   The `v0.1.0` tag follows the rules.
+
+## 9. A licence per kind of file
+
+Raised from meta-project (2026-12-03), not started.
+The template renders one licence for every file: the `license` answer (default GPL-3.0-or-later) on `path = "**"` in `REUSE.toml`.
+documentality (its ADR-043) and meta-project both replaced that by hand with a split by kind: prose CC-BY-SA-4.0, code GPL-3.0-or-later, the configuration rendered from this template CC0-1.0.
+Two projects doing the same edit is the cue to decide here whether the template offers the split (for instance a prose licence and a code licence as answers, and a rendered `REUSE.toml` with one annotation per kind), or whether the README says how a project makes it.
+`REUSE.toml` is the project's from the first copy (`_skip_if_exists`), so either answer reaches only new projects; existing ones keep their own map.
