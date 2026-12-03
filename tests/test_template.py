@@ -494,6 +494,66 @@ def test_existing_licensing_file_is_never_overwritten(template: Path, tmp_path: 
     assert (project / "REUSE.toml").read_text() == "version = 1\n# mine\n"
 
 
+def licence_map(project: Path) -> list[tuple[str | list[str], str]]:
+    """REUSE.toml's annotations as (path, licence), in order: the last match wins."""
+    reuse: object = tomllib.loads((project / "REUSE.toml").read_text())
+    assert is_mapping(reuse)
+    annotations = reuse["annotations"]
+    assert is_list(annotations)
+    result: list[tuple[str | list[str], str]] = []
+    for annotation in annotations:
+        assert is_mapping(annotation)
+        path, licence = annotation["path"], annotation["SPDX-License-Identifier"]
+        assert isinstance(licence, str)
+        if isinstance(path, str):
+            result.append((path, licence))
+        else:
+            assert is_list(path)
+            result.append(([str(item) for item in path], licence))
+    return result
+
+
+def test_licences_are_split_by_kind_of_file_by_default(template: Path, tmp_path: Path) -> None:
+    """Code under `license`, prose under `prose_license`, the template's configuration under `config_license`."""
+    project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["python", "markdown"]})
+    (default, code), (prose_path, prose), (config_paths, config) = licence_map(project)
+    assert (default, code) == ("**", "GPL-3.0-or-later")
+    assert (prose_path, prose) == ("**.md", "CC-BY-SA-4.0")
+    assert config == "CC0-1.0"
+    assert set(config_paths) == {
+        ".copier-answers.yml",
+        ".gitignore",
+        ".rumdl.toml",
+        ".vscode/**",
+        ".zed/**",
+        "REUSE.toml",
+        "pyrightconfig.json",
+        "ruff.toml",
+        "ty.toml",
+    }
+
+
+def test_the_configuration_licence_names_only_files_the_template_rendered(template: Path, tmp_path: Path) -> None:
+    project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["markdown"]})
+    config_paths = licence_map(project)[-1][0]
+    assert isinstance(config_paths, list)
+    files = files_under(project)
+    for path in config_paths:
+        assert path in files or any(file.startswith(path.removesuffix("**")) for file in files), path
+
+
+def test_one_licence_for_every_kind_renders_one_annotation(template: Path, tmp_path: Path) -> None:
+    answers: Answers = {**BASE_ANSWERS, "license": "MIT", "prose_license": "MIT", "config_license": "MIT"}
+    project = rendered(template, tmp_path / "project", answers)
+    assert licence_map(project) == [("**", "MIT")]
+
+
+def test_a_kind_under_the_code_licence_gets_no_annotation_of_its_own(template: Path, tmp_path: Path) -> None:
+    answers: Answers = {**BASE_ANSWERS, "license": "MIT", "prose_license": "MIT"}
+    project = rendered(template, tmp_path / "project", answers)
+    assert [licence for _, licence in licence_map(project)] == ["MIT", "CC0-1.0"]
+
+
 def test_python_exclusions_are_one_answer_read_by_every_python_tool(template: Path, tmp_path: Path) -> None:
     answers: Answers = {**BASE_ANSWERS, "languages": ["python"], "python_exclude": ["legacy", "scripts"]}
     project = rendered(template, tmp_path / "project", answers)

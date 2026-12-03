@@ -1,9 +1,44 @@
-# Licensing of every file in this repository (https://reuse.software), checked
-# by `just check`. A file's own SPDX header takes precedence over this default.
+# Licensing of every file in this repository, by kind (https://reuse.software),
+# checked by `just check`. When several annotations match a file, the last one
+# wins, so the default comes first and the exceptions follow it; a file's own
+# SPDX header takes precedence over all of them.
 version = 1
 
+# Code, and every file no annotation below names.
 [[annotations]]
 path = "**"
 precedence = "closest"
 SPDX-FileCopyrightText = "{{ copyright_holder }}"
 SPDX-License-Identifier = "{{ license }}"
+{%- if prose_license != license %}
+
+# Prose.
+[[annotations]]
+path = "**.md"
+precedence = "closest"
+SPDX-FileCopyrightText = "{{ copyright_holder }}"
+SPDX-License-Identifier = "{{ prose_license }}"
+{%- endif %}
+{%- if config_license != license %}
+
+# The configuration rendered from the tools template, which distributes it as CC0.
+[[annotations]]
+path = [
+  ".copier-answers.yml",
+  ".gitignore",
+{%- if use_markdown %}
+  ".rumdl.toml",
+{%- endif %}
+  ".vscode/**",
+  ".zed/**",
+  "REUSE.toml",
+{%- if use_python %}
+  "pyrightconfig.json",
+  "ruff.toml",
+  "ty.toml",
+{%- endif %}
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "{{ copyright_holder }}"
+SPDX-License-Identifier = "{{ config_license }}"
+{%- endif %}

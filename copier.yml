@@ -78,10 +78,22 @@ copyright_holder:
   help: Copyright holder, as written in REUSE.toml
   validator: "{% if not copyright_holder %}required{% endif %}"
 
+# One licence per kind of file, written to REUSE.toml on the first copy only.
+# A kind under the same licence as the code gets no annotation of its own.
 license:
   type: str
-  help: SPDX identifier of the project's licence
+  help: SPDX identifier of the licence of the code, and of every file no other licence names
   default: GPL-3.0-or-later
+
+prose_license:
+  type: str
+  help: SPDX identifier of the licence of the prose (Markdown files); the code's licence for one licence throughout
+  default: CC-BY-SA-4.0
+
+config_license:
+  type: str
+  help: SPDX identifier of the licence of the configuration files rendered from this template, which distributes them as CC0
+  default: CC0-1.0
 
 forge:
   type: str
