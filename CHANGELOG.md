@@ -20,7 +20,7 @@ Each release has the sections that apply, in this order:
 
 ### Added
 
-- A licence per kind of file: `prose_license` (default CC-BY-SA-4.0) for Markdown and `config_license` (default CC0-1.0) for the configuration rendered from the template, beside `license`, now the code's and the default's.
+- A licence per kind of file: `prose_license` (default CC-BY-SA-4.0) for Markdown, Quarto and LaTeX files, and `config_license` (default CC0-1.0) for the configuration rendered from the template, beside `license`, now the code's and the default's.
   `REUSE.toml` is rendered only on the first copy, so an existing project's licence map does not change; `copier update` only records the two answers.
 
 ## [0.6.0] - 2026-12-02

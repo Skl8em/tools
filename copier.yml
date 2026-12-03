@@ -87,7 +87,7 @@ license:
 
 prose_license:
   type: str
-  help: SPDX identifier of the licence of the prose (Markdown files); the code's licence for one licence throughout
+  help: SPDX identifier of the licence of the prose (Markdown, Quarto and LaTeX files); the code's licence for one licence throughout
   default: CC-BY-SA-4.0
 
 config_license:

@@ -518,7 +518,7 @@ def test_licences_are_split_by_kind_of_file_by_default(template: Path, tmp_path:
     project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["python", "markdown"]})
     (default, code), (prose_path, prose), (config_paths, config) = licence_map(project)
     assert (default, code) == ("**", "GPL-3.0-or-later")
-    assert (prose_path, prose) == ("**.md", "CC-BY-SA-4.0")
+    assert (prose_path, prose) == (["**.md", "**.qmd", "**.tex"], "CC-BY-SA-4.0")
     assert config == "CC0-1.0"
     assert set(config_paths) == {
         ".copier-answers.yml",
