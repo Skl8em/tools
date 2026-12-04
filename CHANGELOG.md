@@ -18,6 +18,14 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+## [0.8.1] - 2026-12-04
+
+### Changed
+
+- ty 1.1.0 (was 0.0.95), and the template's `just setup` asks for `ty>=1.1.0`: it had resolved 1.1.0 against `>=0.0.95` already, and 1.1.0 is what this repository now tests.
+  It still misses an implicit `Any` carried through a variable into an argument, so basedpyright stays.
+  A project that has `ty<1.1` locked takes it with `uv lock --upgrade-package ty`; its `all = "error"` may then raise findings it did not have, such as `truthiness-test-of-none-union`.
+
 ## [0.8.0] - 2026-12-04
 
 ### Added

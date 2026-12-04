@@ -284,10 +284,10 @@ Decisions taken outside this repository that it must follow are in [UPSTREAM-DEC
 ## Known gaps
 
 - Zed has no Markdown diagnostics here: rumdl has a language server, but Zed is not set up to run it [to verify that an extension exists].
-- rumdl's sentence rule has five known false positives (see "Line breaks"), and its fixer joins lines, so `just fix` on a Markdown file can rewrite text that has its own rhythm.
+- rumdl's sentence rule has seven known false positives (see "Line breaks"), and its fixer joins lines, so `just fix` on a Markdown file can rewrite text that has its own rhythm.
   The evidence, and the other tools measured (markdownlint-cli2, mkdlint, mado, panache, PyMarkdown): [the proposal](docs/proposals/markdown-linter-summary.md).
 - ty does not yet catch an implicit `Any` entering at an untyped boundary (`json.loads`) and spreading through variables and arguments; basedpyright does, which is why both run.
-  Measured with ty 0.0.95 and basedpyright 1.40.2.
+  Measured with ty 1.1.0 and basedpyright 1.40.2.
 - `.venv` links to the devShell's interpreter in the Nix store; after `nix-collect-garbage`, re-run `just setup`.
 - CI is rendered for GitHub Actions and GitLab CI only (the `forge` question); another forge needs its own file.
 - The GitLab file has not run on a real runner yet: its first pipeline is its test.

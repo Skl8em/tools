@@ -448,7 +448,7 @@ def concise_lines(result: subprocess.CompletedProcess[str], probe: Path) -> set[
 
 
 @pytest.mark.xfail(
-    reason="ty 0.0.95 misses an implicit Any carried through a variable into an argument (`passes`):"
+    reason="ty 1.1.0 misses an implicit Any carried through a variable into an argument (`passes`):"
     " when this passes, check the other exit criteria of README's type-checking decision",
     strict=True,
 )

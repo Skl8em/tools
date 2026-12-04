@@ -18,7 +18,7 @@ default:
 # Lock the tools, build the environment, fetch the licence texts
 setup: _devshell
 {%- if use_python %}
-    uv add --dev "basedpyright>=1.40"{% if python_tests %} "pytest>=9.1"{% endif %} "ruff>=0.17" "ty>=0.0.95"
+    uv add --dev "basedpyright>=1.40"{% if python_tests %} "pytest>=9.1"{% endif %} "ruff>=0.17" "ty>=1.1.0"
 {%- endif %}
     reuse download --all
     @just _hook setup

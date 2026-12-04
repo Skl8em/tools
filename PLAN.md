@@ -72,7 +72,7 @@ Carried from item 3: done; documentality and docsys are both on v0.6.0 (item 6).
 
 ## 5. One source for the Python tool lower bounds
 
-`basedpyright>=1.40`, `pytest>=9.1`, `ruff>=0.17`, `ty>=0.0.95` are written twice: in `template/justfile.jinja` (what `just setup` adds to a project) and in this repository's `pyproject.toml`.
+`basedpyright>=1.40`, `pytest>=9.1`, `ruff>=0.17`, `ty>=1.1.0` are written twice: in `template/justfile.jinja` (what `just setup` adds to a project) and in this repository's `pyproject.toml`.
 
 Done: `test_the_python_tool_lower_bounds_are_the_same_here_and_in_the_template` fails when they differ.
 Done: the integration tests resolve a rendered project's tools under a constraints file made from this repository's `uv.lock`, so a new ty, ruff or basedpyright release cannot break them unasked.
