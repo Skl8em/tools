@@ -24,6 +24,11 @@ Order: the first item decides whether `--fix` is safe to use, so it comes first.
 | 2 | An initial chain after a lowercase word, `and R. C. Martin`, does not end a sentence | `initial` | bug candidate: the documentation promises chain protection | Reproduce, then read the initial heuristic (#965 changed it). |
 | 3 | German abbreviations, `z. B.`, `d. h.` | `de-abbrev` | missing language | Try the `abbreviations` option first; if it cannot express two-token abbreviations, propose per-language default lists (#966 added English ones). |
 | 4 | Corpus residue | a `?` inside a dash aside (`register-derived-constitutive.md`), a parenthesised enumerator `(1)` (`ADR-023-tutorial-rewrite.md`), two unexplained (`schema-pipeline.md`, `ADR.md`) | to investigate; some may be true positives under the strict convention | Reduce each to a fixture case, or discard it. |
+| 5 | An initial followed by a number, `J. 2012`, does not end a sentence; a quoted one, `"J." 2012`, neither. It may be ambiguous (`… Washington D.C. 2012 was …`), so the issue asks | `initial-before-number`, `quoted-initial-before-number` | bug candidate or design question; reproduced on rumdl 0.3.4, 0.3.5, 0.3.9 and 0.3.10 | Check whether it is another branch of item 2's heuristic: if so, one issue. Source: [the serie-fabrique-logicielle request](../requests/2026-12-03-rumdl-sentence-rule-from-serie-fabrique-logicielle.md). |
+
+Two findings from the same request that are not items.
+`abbreviations` under `[MD013]` extends rumdl's default list (checked on 0.3.4 and 0.3.10: `ref` added, `e.g.` and `i.e.` still recognised), so `ref.` needs no fixture case: a project that cites by `ref.` sets it through `markdown_rules`.
+MD041's `front-matter-title = "description"` is ignored on 0.3.4 and honoured on 0.3.10, so there is nothing to file.
 
 ## Method, per item
 

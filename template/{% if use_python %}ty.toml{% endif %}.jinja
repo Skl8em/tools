@@ -7,6 +7,10 @@
 [environment]
 # The oldest supported version, not the devShell's interpreter.
 python-version = "{{ python_min }}"
+{%- if python_extra_paths %}
+# The project's `python_extra_paths` answer (.copier-answers.yml).
+extra-paths = {{ python_extra_paths | tojson }}
+{%- endif %}
 
 [rules]
 # Every rule, those off by default included (unsound-return-statement catches an Any returned).

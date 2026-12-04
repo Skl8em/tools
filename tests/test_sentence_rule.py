@@ -2,7 +2,7 @@
 
 The fixture (docs/proposals/sentence-fixture) is the specification of the convention, one sentence
 per line with no break inside a sentence: a file named `accept-*` must raise no finding, a `flag-*`
-one must. The five cases rumdl gets wrong are listed in KNOWN_UPSTREAM; each is a strict expected
+one must. The seven cases rumdl gets wrong are listed in KNOWN_UPSTREAM; each is a strict expected
 failure, so the day a rumdl release fixes one, this test fails and the entry goes
 (docs/plans/rumdl-upstream.md says what to do with each).
 """
@@ -20,12 +20,15 @@ CASES: Final = sorted((FIXTURE / "cases").glob("*.md"))
 # Only the sentence rule, so a case's verdict is that rule's verdict.
 CONFIG: Final = FIXTURE / "rumdl.toml"
 
-# case -> why rumdl gets it wrong; all five are false positives (rumdl 0.3.2 to 0.3.10).
+# case -> why rumdl gets it wrong; all seven are false positives (rumdl 0.3.2 to 0.3.10, the two
+# initial-before-number cases measured from 0.3.4).
 KNOWN_UPSTREAM: Final = {
     "accept-de-abbrev": "German abbreviations (z. B., d. h.) end a sentence: item 3 of the upstream plan",
     "accept-initial": "an initial chain after a lowercase word (and R. C. Martin) ends a sentence: item 2",
+    "accept-initial-before-number": "an initial followed by a year ends a sentence (J. 2012): item 5",
     "accept-parenthesis-in-list-item": "a bracketed aside on its own line is joined to a neighbour: item 1",
     "accept-parenthesis-own-line": "a bracketed aside on its own line is joined to a neighbour: item 1",
+    "accept-quoted-initial-before-number": 'a quoted initial followed by a year ends a sentence ("J." 2012): item 5',
     "accept-tag-own-line": "a bracketed aside on its own line is joined to a neighbour: item 1",
 }
 

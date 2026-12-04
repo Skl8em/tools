@@ -120,6 +120,12 @@ python_exclude:
   default: []
   when: "{{ use_python }}"
 
+python_extra_paths:
+  type: yaml
+  help: Directories the type checkers (basedpyright, ty) also resolve imports from, as a YAML list, e.g. [scripts]
+  default: []
+  when: "{{ use_python }}"
+
 markdown_exclude:
   type: yaml
   help: Globs rumdl skips, as a YAML list, e.g. ["theorising/**", "vendor/**"]

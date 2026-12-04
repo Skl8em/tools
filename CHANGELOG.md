@@ -18,6 +18,15 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+## [0.8.0] - 2026-12-04
+
+### Added
+
+- `mkDevShell` takes `env`, a set of environment variables added to the languages' own (a project's wins over theirs, except `TOOLS_DEVSHELL`, which stays `1`).
+  `lib.pkgsFor system` exports the nixpkgs a system's shell is built from, so a project's `packages` and `env` come from the same pin; a project that copied `nixpkgsFor` from this flake can drop the copy.
+- The `python_extra_paths` answer, a YAML list (default `[]`): directories the type checkers also resolve imports from, rendered as `extraPaths` in `pyrightconfig.json` and `[environment] extra-paths` in `ty.toml`.
+  A project that edited those two files by hand moves the paths into the answer.
+
 ## [0.7.1] - 2026-12-04
 
 ### Changed

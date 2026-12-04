@@ -14,6 +14,10 @@
   "exclude": ["**/node_modules", "**/__pycache__", "**/.*"{% for path in python_exclude %}, {{ path | tojson }}{% endfor %}],
   "ignore": {{ python_exclude | tojson }},
 {%- endif %}
+{%- if python_extra_paths %}
+  // The project's `python_extra_paths` answer (.copier-answers.yml).
+  "extraPaths": {{ python_extra_paths | tojson }},
+{%- endif %}
   "venvPath": ".",
   "venv": ".venv"
 }

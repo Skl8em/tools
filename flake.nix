@@ -24,10 +24,12 @@
         "aarch64-linux"
       ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
-      mkDevShell = import ./nix/dev-shell.nix { inherit nixpkgsFor; };
+      # The package set a system's shell is built from, for a project's own `packages` and `env`.
+      pkgsFor = system: (nixpkgsFor system).legacyPackages.${system};
+      mkDevShell = import ./nix/dev-shell.nix { inherit pkgsFor; };
     in
     {
-      lib = { inherit forAllSystems mkDevShell; };
+      lib = { inherit forAllSystems mkDevShell pkgsFor; };
 
       # This repository's own shell: the template's tests run copier, and render
       # projects whose devShell comes from mkDevShell above.
@@ -38,10 +40,10 @@
             "python"
             "markdown"
           ];
-          packages = [ (nixpkgsFor system).legacyPackages.${system}.nixfmt ];
+          packages = [ (pkgsFor system).nixfmt ];
         };
       });
 
-      formatter = forAllSystems (system: (nixpkgsFor system).legacyPackages.${system}.nixfmt);
+      formatter = forAllSystems (system: (pkgsFor system).nixfmt);
     };
 }

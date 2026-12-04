@@ -2,15 +2,17 @@
 # it declares, at the versions this flake's nixpkgs pins (26.05 on x86_64-darwin, 26.11 elsewhere: see flake.nix). A project's flake calls
 # `tools.lib.mkDevShell { inherit system; languages = [ ... ]; }`, so bumping the
 # `tools` input in its flake.lock is the one way its tool versions change.
-{ nixpkgsFor }:
+{ pkgsFor }:
 {
   system,
   languages,
   # project-specific additions, on top of the shared toolchain
   packages ? [ ],
+  # project-specific environment variables, over the languages' own; `TOOLS_DEVSHELL` stays the shell's
+  env ? { },
 }:
 let
-  pkgs = (nixpkgsFor system).legacyPackages.${system};
+  pkgs = pkgsFor system;
   inherit (pkgs) lib;
   # The newest Python nixpkgs ships, not `python3` (whatever the release defaults to): development
   # runs on it, and CI runners can test older ones down to a project's `python_min`.
@@ -93,10 +95,12 @@ pkgs.mkShell {
   ++ builtins.concatMap (language: language.packages) selected
   ++ packages;
 
-  # The justfile refuses to run without it: a tool found elsewhere on the PATH
-  # would run at another version than the one CI runs.
-  env = {
-    TOOLS_DEVSHELL = "1";
-  }
-  // lib.mergeAttrsList (map (language: language.env) selected);
+  # `TOOLS_DEVSHELL` goes last, over the project's `env`: the justfile refuses to run without it, since
+  # a tool found elsewhere on the PATH would run at another version than the one CI runs.
+  env =
+    lib.mergeAttrsList (map (language: language.env) selected)
+    // env
+    // {
+      TOOLS_DEVSHELL = "1";
+    };
 }

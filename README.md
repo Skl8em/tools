@@ -48,6 +48,7 @@ Three things must agree for the editor and CI to report the same thing, and this
 1. **Tool versions** come from one place.
    `flake.nix` exports `lib.mkDevShell`, which a project's own `flake.nix` calls with the languages it uses.
    The versions are those of this repository's nixpkgs pin, so `nix flake update tools` in a project is the one way they change.
+   A project adds its own tools with `packages` and its own variables with `env` (`TOOLS_DEVSHELL` stays the shell's), and builds them from `tools.lib.pkgsFor system`, the nixpkgs its shell uses, rather than a second pin.
    Python tools (ruff, basedpyright, ty, pytest) are locked in the project's `uv.lock`, in a `.venv` built on the devShell's interpreter, which is Python 3.14 whatever the project's `python_min` (the oldest version it supports: `requires-python` and what the checkers target).
    Development runs on the newest Python; the older ones down to `python_min` are for the runners to test, not for the devShell.
 2. **Configuration** lives in the project, rendered from [`template/`](template) by [Copier](https://copier.readthedocs.io), which records the answers in `.copier-answers.yml`.
@@ -121,6 +122,7 @@ A project never edits what it must keep across `copier update`; it uses one of t
 | To | Use | Where it lands |
 | --- | --- | --- |
 | skip paths in every Python tool | the `python_exclude` answer, a YAML list | `extend-exclude` in `ruff.toml`, `exclude` and `ignore` in `pyrightconfig.json`, `[src] exclude` in `ty.toml` |
+| resolve imports from more directories (scripts that import each other) | the `python_extra_paths` answer, a YAML list | `extraPaths` in `pyrightconfig.json`, `[environment] extra-paths` in `ty.toml` |
 | skip Markdown files | the `markdown_exclude` answer, a list of globs | `exclude` in `.rumdl.toml` |
 | set or override rumdl rules | the `markdown_rules` answer, a YAML mapping: `false` disables a rule (`{MD033: false}`), `true` enables an opt-in one, a mapping sets options (`{MD013: {line-length: 100}}`) | `disable`, `extend-enable` and the rule's table in `.rumdl.toml`, over the template's own options |
 | check out submodules, or the full history, in CI | the `ci_submodules` and `ci_full_history` answers | the checkout step (GitHub), `GIT_SUBMODULE_STRATEGY` and `GIT_DEPTH` (GitLab) |

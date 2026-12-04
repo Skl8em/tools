@@ -615,6 +615,27 @@ def test_no_python_exclusion_renders_no_exclusion_key(template: Path, tmp_path: 
     assert "ignore" not in pyright
 
 
+def test_python_extra_paths_are_one_answer_read_by_the_type_checkers(template: Path, tmp_path: Path) -> None:
+    answers: Answers = {**BASE_ANSWERS, "languages": ["python"], "python_extra_paths": ["scripts", "src"]}
+    project = rendered(template, tmp_path / "project", answers)
+    pyright = load_jsonc(project / "pyrightconfig.json")
+    assert is_mapping(pyright)
+    assert pyright["extraPaths"] == ["scripts", "src"]
+    ty = tomllib.loads((project / "ty.toml").read_text())
+    assert ty["environment"]["extra-paths"] == ["scripts", "src"]
+    # ty.toml keeps its [environment] and [rules] tables whole.
+    assert ty["environment"]["python-version"] == "3.12"
+    assert ty["rules"]["all"] == "error"
+
+
+def test_no_python_extra_paths_renders_no_extra_paths_key(template: Path, tmp_path: Path) -> None:
+    project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["python"]})
+    pyright = load_jsonc(project / "pyrightconfig.json")
+    assert is_mapping(pyright)
+    assert "extraPaths" not in pyright
+    assert "extra-paths" not in tomllib.loads((project / "ty.toml").read_text())["environment"]
+
+
 def markdown_table(project: Path, name: str) -> dict[object, object]:
     """One table of the rendered `.rumdl.toml`, by name."""
     parsed: object = tomllib.loads((project / ".rumdl.toml").read_text())  # pyright: ignore[reportAny]
@@ -830,6 +851,33 @@ def test_the_linux_devshell_carries_what_nix_ld_needs_to_run_a_wheels_binary(too
     darwin = expression.replace("x86_64-linux", "x86_64-darwin")
     result = run(["nix", "eval", "--impure", "--expr", f"({darwin}) ? NIX_LD"], cwd=tmp_path)
     assert result.stdout.strip() == "false", output(result)
+
+
+def test_mkdevshell_merges_a_projects_environment_under_its_own_guard(tools_flake: str, tmp_path: Path) -> None:
+    """`env` adds to the languages' variables; none of it can switch off the justfile's devShell check."""
+    expression = (
+        f'(builtins.getFlake "{tools_flake}").lib.mkDevShell {{ system = "x86_64-linux"; languages = [ "python" ];'
+        ' env = { FONTCONFIG_FILE = "/fonts.conf"; TOOLS_DEVSHELL = "0"; UV_PYTHON_DOWNLOADS = "automatic"; }; }'
+    )
+    for name, expected in {
+        "FONTCONFIG_FILE": "/fonts.conf",
+        "TOOLS_DEVSHELL": "1",
+        "UV_PYTHON_DOWNLOADS": "automatic",
+        "NIX_LD": "ld-linux-x86-64.so.2",
+    }.items():
+        result = run(["nix", "eval", "--impure", "--raw", "--expr", f"({expression}).{name}"], cwd=tmp_path)
+        assert result.returncode == 0, output(result)
+        assert expected in result.stdout, f"{name}: {result.stdout}"
+
+
+def test_lib_exports_the_nixpkgs_a_shell_is_built_from(tools_flake: str, tmp_path: Path) -> None:
+    """A project's `packages` and `env` come from the pin of its shell: Intel Macs on 26.05, the rest on 26.11."""
+    lib = f'(builtins.getFlake "{tools_flake}").lib'
+    for system, release in {"x86_64-darwin": "26.05", "aarch64-darwin": "26.11"}.items():
+        expression = f'({lib}.pkgsFor "{system}").lib.trivial.release'
+        result = run(["nix", "eval", "--impure", "--raw", "--expr", expression], cwd=tmp_path)
+        assert result.returncode == 0, output(result)
+        assert result.stdout.startswith(release), f"{system}: {result.stdout}"
 
 
 @pytest.mark.integration
