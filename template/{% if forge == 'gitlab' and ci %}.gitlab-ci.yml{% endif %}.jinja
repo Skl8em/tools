@@ -25,4 +25,9 @@ checks:
     # Two steps so the timings separate fetching/building the devShell from running
     # the gate; `--timestamp` stamps each recipe's start in the log.
     - nix develop --command true
+{%- if use_python %}
+    # The image has no /lib64/ld-linux-x86-64.so.2, the loader the wheels of ruff, ty and
+    # basedpyright name: link nix-ld there (the devShell sets NIX_LD for it to load the binary).
+    - mkdir -p /lib64 && ln -sf "$(nix develop --command printenv TOOLS_NIX_LD)" /lib64/ld-linux-x86-64.so.2
+{%- endif %}
     - nix develop --command just --timestamp check

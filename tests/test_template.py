@@ -209,6 +209,17 @@ def test_gitlab_ci_runs_the_same_gate_as_local_in_a_pinned_nix_image(template: P
     assert "image: nixos/nix@sha256:" in ci
 
 
+def test_gitlab_ci_gives_the_image_the_loader_the_python_tool_wheels_ask_for(template: Path, tmp_path: Path) -> None:
+    """The nixos/nix image has no /lib64/ld-linux-x86-64.so.2, which ruff's wheel names as its ELF interpreter."""
+    python = rendered(template, tmp_path / "python", {**BASE_ANSWERS, "forge": "gitlab"})
+    ci = (python / ".gitlab-ci.yml").read_text()
+    assert "/lib64/ld-linux-x86-64.so.2" in ci
+    assert ci.index("/lib64/ld-linux-x86-64.so.2") < ci.index("just --timestamp check")
+    markdown_answers: Answers = {**BASE_ANSWERS, "forge": "gitlab", "languages": ["markdown"], "python_skeleton": False}
+    markdown = rendered(template, tmp_path / "markdown", markdown_answers)
+    assert "/lib64" not in (markdown / ".gitlab-ci.yml").read_text()
+
+
 def test_an_unknown_forge_fails_the_copy(template: Path, tmp_path: Path) -> None:
     assert render(template, tmp_path / "project", {**BASE_ANSWERS, "forge": "sourcehut"}).returncode != 0
 
@@ -800,6 +811,25 @@ def test_mkdevshell_refuses_an_unknown_language(tools_flake: str, tmp_path: Path
     result = run(["nix", "eval", "--impure", "--raw", "--expr", f"({expression}).drvPath"], cwd=tmp_path)
     assert result.returncode != 0
     assert "unknown language(s): cobol" in output(result)
+
+
+def test_the_linux_devshell_carries_what_nix_ld_needs_to_run_a_wheels_binary(tools_flake: str, tmp_path: Path) -> None:
+    """Evaluated, not built: no Linux builder is needed to read the shell's environment."""
+    expression = (
+        f'(builtins.getFlake "{tools_flake}").lib.mkDevShell {{ system = "x86_64-linux"; languages = [ "python" ]; }}'
+    )
+    for name, expected in {
+        "NIX_LD": "ld-linux-x86-64.so.2",
+        "NIX_LD_LIBRARY_PATH": "-gcc-",
+        "TOOLS_NIX_LD": "/libexec/nix-ld",
+    }.items():
+        result = run(["nix", "eval", "--impure", "--raw", "--expr", f"({expression}).{name}"], cwd=tmp_path)
+        assert result.returncode == 0, output(result)
+        assert expected in result.stdout, f"{name}: {result.stdout}"
+    # Not on macOS, where nix-ld does not exist.
+    darwin = expression.replace("x86_64-linux", "x86_64-darwin")
+    result = run(["nix", "eval", "--impure", "--expr", f"({darwin}) ? NIX_LD"], cwd=tmp_path)
+    assert result.stdout.strip() == "false", output(result)
 
 
 @pytest.mark.integration

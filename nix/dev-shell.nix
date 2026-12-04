@@ -43,6 +43,21 @@ let
     else
       pkgs.rumdl;
 
+  # The Python tools uv installs are PyPI wheels: ELF binaries that ask for the loader
+  # /lib64/ld-linux-x86-64.so.2, which a Linux without the FHS (NixOS, the nixos/nix image) does not
+  # have, so `uv run ruff` fails with "No such file or directory". nix-ld is the stub that goes at
+  # that path and loads the binary with NIX_LD and NIX_LD_LIBRARY_PATH; NixOS has it as a module,
+  # and the CI file the template renders for GitLab links it. TOOLS_NIX_LD names the stub.
+  # libstdc++ is for the Node that basedpyright's wheel carries.
+  wheelLoader = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+    NIX_LD = pkgs.stdenv.cc.bintools.dynamicLinker;
+    NIX_LD_LIBRARY_PATH = lib.makeLibraryPath [
+      pkgs.stdenv.cc.cc.lib
+      pkgs.zlib
+    ];
+    TOOLS_NIX_LD = "${pkgs.nix-ld}/libexec/nix-ld";
+  };
+
   byLanguage = {
     python = {
       # uv installs the Python tools (ruff, basedpyright, pytest) that uv.lock
@@ -54,7 +69,8 @@ let
       env = {
         UV_PYTHON = "${python}/bin/python3";
         UV_PYTHON_DOWNLOADS = "never";
-      };
+      }
+      // wheelLoader;
     };
     markdown = {
       packages = [ rumdl ];

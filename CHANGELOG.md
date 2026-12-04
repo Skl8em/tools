@@ -18,6 +18,13 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+### Changed
+
+- GitLab CI: the Python tools run on the `nixos/nix` image.
+  Their PyPI wheels ask for `/lib64/ld-linux-x86-64.so.2`, which the image lacks, so `uv run ruff` failed with "Failed to spawn: ruff".
+  The pipeline now links nix-ld at that path, and the Python devShell sets `NIX_LD`, `NIX_LD_LIBRARY_PATH` and `TOOLS_NIX_LD` on Linux.
+  A project takes it with `copier update` and `nix flake update tools`; on NixOS, the same variables let the `nix-ld` module run the wheels' binaries.
+
 ## [0.7.0] - 2026-12-03
 
 ### Added
