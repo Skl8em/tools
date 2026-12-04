@@ -18,6 +18,8 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+## [0.7.1] - 2026-12-04
+
 ### Changed
 
 - GitLab CI: the Python tools run on the `nixos/nix` image.
