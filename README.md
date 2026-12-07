@@ -123,6 +123,7 @@ A project never edits what it must keep across `copier update`; it uses one of t
 | --- | --- | --- |
 | skip paths in every Python tool | the `python_exclude` answer, a YAML list | `extend-exclude` in `ruff.toml`, `exclude` and `ignore` in `pyrightconfig.json`, `[src] exclude` in `ty.toml` |
 | resolve imports from more directories (scripts that import each other) | the `python_extra_paths` answer, a YAML list | `extraPaths` in `pyrightconfig.json`, `[environment] extra-paths` in `ty.toml` |
+| render Quarto documents | the `quarto` answer *yes* | `quarto = true` in `flake.nix`: `quarto` and a pandoc it accepts in the devShell, `QUARTO_PANDOC` set; `QUARTO_PYTHON` stays the project's to set |
 | skip Markdown files | the `markdown_exclude` answer, a list of globs | `exclude` in `.rumdl.toml` |
 | set or override rumdl rules | the `markdown_rules` answer, a YAML mapping: `false` disables a rule (`{MD033: false}`), `true` enables an opt-in one, a mapping sets options (`{MD013: {line-length: 100}}`) | `disable`, `extend-enable` and the rule's table in `.rumdl.toml`, over the template's own options |
 | check out submodules, or the full history, in CI | the `ci_submodules` and `ci_full_history` answers | the checkout step (GitHub), `GIT_SUBMODULE_STRATEGY` and `GIT_DEPTH` (GitLab) |
@@ -264,6 +265,8 @@ Decisions taken outside this repository that it must follow are in [UPSTREAM-DEC
   The input named `nixpkgs` must stay on a release that supports every system: `nix develop` takes its bash from it, and on an Intel Mac a 26.11 one makes it fall back to macOS's bash 3.2, which cannot read the shell it builds.
   The cost is two toolchains that can drift: a gate green on one can fail on the other, and CI (`x86_64-linux`) never runs the Intel Mac's.
   Exit: delete `nixpkgs-current` and `nixpkgsFor`, and move `nixpkgs` to 26.11, once no project is developed on an Intel Mac (the owner's machine is being migrated to NixOS).
+- On `x86_64-darwin` the `quarto` answer's pandoc is pandoc's release binary (3.8.3, hash in `nix/dev-shell.nix`), because 26.05's pandoc 3.7 cannot run Quarto 1.9.
+  It goes with the nixpkgs special case, with the same exit; a test renders a one-line document in the devShell, so a pin whose Quarto and pandoc disagree shows up here.
 - Copier (MIT) and most current tools are permissively licensed, not GPL; no GPL alternative of similar scope was found.
 - Upstream Nix in CI (`cachix/install-nix-action`), not a vendor distribution; actions are pinned by commit.
 - **[ANCHOR]** Python type checking: basedpyright (strict, `reportAny`) and ty (`all = "error"`) both run and both are gates, in `just check` and side by side in the editors; ruff's `ANN` rules check annotations so that they outlive basedpyright (owner's record 0003, 2026-11-02).

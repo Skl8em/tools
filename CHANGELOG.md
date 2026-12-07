@@ -18,6 +18,13 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+### Added
+
+- The `quarto` answer (boolean, default `false`): the project's devShell gets `quarto` and a pandoc it accepts, exported as `QUARTO_PANDOC`.
+  `mkDevShell` takes the same `quarto` argument, so a project that wrote `packages = [ pkgs.quarto ]` by hand sets `quarto = true` and drops that line.
+  nixpkgs 26.05's pandoc (3.7) cannot run Quarto 1.9, which writes a `syntax-highlighting` option that pandoc only has from 3.8 [to verify in pandoc's changelog]; on `x86_64-darwin`, which stays on 26.05, the shell takes pandoc 3.8.3's release binary instead, the other systems 26.11's pandoc.
+  The project still sets `QUARTO_PYTHON` itself, to its own `.venv`.
+
 ## [0.8.1] - 2026-12-04
 
 ### Changed

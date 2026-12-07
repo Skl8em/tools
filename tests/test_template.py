@@ -880,6 +880,53 @@ def test_lib_exports_the_nixpkgs_a_shell_is_built_from(tools_flake: str, tmp_pat
         assert result.stdout.startswith(release), f"{system}: {result.stdout}"
 
 
+def quarto_shell(tools_flake: str, system: str, quarto: str = "true") -> str:
+    return (
+        f'(builtins.getFlake "{tools_flake}").lib.mkDevShell'
+        f' {{ system = "{system}"; languages = [ "markdown" ]; quarto = {quarto}; }}'
+    )
+
+
+def test_the_quarto_devshell_exports_a_pandoc_quarto_accepts_where_the_pin_has_none(
+    tools_flake: str, tmp_path: Path
+) -> None:
+    """Quarto 1.9 writes a pandoc option (`syntax-highlighting`) that the 3.7 of nixpkgs 26.05 rejects."""
+    for system, expected in {
+        "x86_64-darwin": "-pandoc-3.8.3",  # a pinned release binary: 26.05 is the last release with this system
+        "aarch64-darwin": "-pandoc-cli-",  # the pin's own
+        "x86_64-linux": "-pandoc-cli-",
+    }.items():
+        expression = f"({quarto_shell(tools_flake, system)}).QUARTO_PANDOC"
+        result = run(["nix", "eval", "--impure", "--raw", "--expr", expression], cwd=tmp_path)
+        assert result.returncode == 0, output(result)
+        assert expected in result.stdout, f"{system}: {result.stdout}"
+
+
+def test_a_devshell_without_the_quarto_answer_has_no_quarto_variable(tools_flake: str, tmp_path: Path) -> None:
+    expression = f"({quarto_shell(tools_flake, 'x86_64-darwin', 'false')}) ? QUARTO_PANDOC"
+    result = run(["nix", "eval", "--impure", "--expr", expression], cwd=tmp_path)
+    assert result.stdout.strip() == "false", output(result)
+
+
+def test_the_quarto_answer_is_passed_to_the_devshell_only_when_true(template: Path, tmp_path: Path) -> None:
+    default = rendered(template, tmp_path / "default", BASE_ANSWERS)
+    assert "quarto" not in (default / "flake.nix").read_text()
+    with_quarto = rendered(template, tmp_path / "with-quarto", {**BASE_ANSWERS, "quarto": True})
+    assert "quarto = true;" in (with_quarto / "flake.nix").read_text()
+
+
+@pytest.mark.integration
+def test_quarto_renders_a_one_line_document_in_the_devshell(template: Path, tools_flake: str, tmp_path: Path) -> None:
+    """Catches a pin whose Quarto and pandoc disagree here, not in a project."""
+    answers: Answers = {**BASE_ANSWERS, "languages": ["markdown"], "quarto": True, "tools_flake": tools_flake}
+    project = rendered(template, tmp_path / "project", answers)
+    (project / "one-line.qmd").write_text("A single line.\n")
+    committed(project)
+    result = in_project_shell(project, "quarto", "render", "one-line.qmd", "--to", "html")
+    assert result.returncode == 0, output(result)
+    assert "A single line." in (project / "one-line.html").read_text()
+
+
 @pytest.mark.integration
 def test_the_devshell_python_is_3_14(tools_flake: str, tmp_path: Path) -> None:
     """Local development runs the newest Python; the oldest supported one (`python_min`) is for the runners."""

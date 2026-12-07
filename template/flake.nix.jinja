@@ -20,6 +20,9 @@
 {%- endfor %}
           ];
 {%- endif %}
+{%- if quarto %}
+          quarto = true;
+{%- endif %}
         };
       });
     };

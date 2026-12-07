@@ -138,6 +138,11 @@ markdown_rules:
   default: {}
   when: "{{ use_markdown }}"
 
+quarto:
+  type: bool
+  help: Does the project render Quarto documents? Adds `quarto` and a pandoc it accepts (QUARTO_PANDOC) to the devShell
+  default: false
+
 ci_submodules:
   type: bool
   help: Does CI need the project's git submodules checked out?
