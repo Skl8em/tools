@@ -18,6 +18,8 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+## [0.10.0] - 2026-12-07
+
 ### Breaking
 
 - The `quarto` answer is removed (0.9.0 added it), and `mkDevShell` no longer takes a `quarto` argument: what one project needs is that project's own.
