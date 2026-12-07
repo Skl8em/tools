@@ -18,6 +18,8 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+## [0.9.0] - 2026-12-07
+
 ### Added
 
 - The `quarto` answer (boolean, default `false`): the project's devShell gets `quarto` and a pandoc it accepts, exported as `QUARTO_PANDOC`.
