@@ -9,6 +9,7 @@ _min_copier_version: "9.15"
 # existing file.
 # Owned by the project from the first copy: it extends them, the template never rewrites them.
 _skip_if_exists:
+  - project.nix
   - pyproject.toml
   - REUSE.toml
 # Setting `_exclude` replaces copier's defaults, so the ones a template must keep are listed again.
@@ -137,11 +138,6 @@ markdown_rules:
   help: "rumdl rules the project sets, as a YAML mapping: false disables a rule, true enables an opt-in one, a mapping sets its options, e.g. {MD033: false, MD013: {line-length: 100}}"
   default: {}
   when: "{{ use_markdown }}"
-
-quarto:
-  type: bool
-  help: Does the project render Quarto documents? Adds `quarto` and a pandoc it accepts (QUARTO_PANDOC) to the devShell
-  default: false
 
 ci_submodules:
   type: bool

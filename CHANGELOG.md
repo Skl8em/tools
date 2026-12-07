@@ -18,6 +18,54 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+### Breaking
+
+- The `quarto` answer is removed (0.9.0 added it), and `mkDevShell` no longer takes a `quarto` argument: what one project needs is that project's own.
+  A project that answered *yes* has `quarto = true;` in its `flake.nix`, which now fails to evaluate: after `copier update`, delete the line and move Quarto into `project.nix` (below), then `git add project.nix`.
+  `QUARTO_PYTHON` was never the template's and stays as it is.
+
+  ```nix
+  { pkgs, system }:
+  let
+    # Quarto 1.9 needs pandoc >= 3.8; nixpkgs 26.05 (the pin of x86_64-darwin) ships 3.7.
+    pandoc =
+      if system == "x86_64-darwin" then
+        pkgs.stdenvNoCC.mkDerivation rec {
+          pname = "pandoc";
+          version = "3.8.3";
+          src = pkgs.fetchurl {
+            url = "https://github.com/jgm/pandoc/releases/download/${version}/pandoc-${version}-x86_64-macOS.zip";
+            hash = "sha256-ki41wCENfKIO6TJ4ETYdbX8O8K3aCJ4OdMs3VsPXE/k=";
+          };
+          nativeBuildInputs = [ pkgs.unzip ];
+          sourceRoot = ".";
+          dontFixup = true;
+          installPhase = ''
+            install -Dm755 pandoc-${version}-x86_64/bin/pandoc $out/bin/pandoc
+          '';
+        }
+      else
+        pkgs.pandoc;
+  in
+  {
+    packages = [
+      pkgs.quarto
+      pandoc
+    ];
+    env.QUARTO_PANDOC = "${pandoc}/bin/pandoc";
+  }
+  ```
+
+  nixpkgs 26.05's pandoc (3.7) cannot run Quarto 1.9, which writes a `syntax-highlighting` option that pandoc only has from 3.8 [to verify in pandoc's changelog]; the snippet takes pandoc 3.8.3's release binary on `x86_64-darwin` and the pin's pandoc elsewhere, as 0.9.0 did.
+  Built on `x86_64-darwin` with this repository's pin; the render itself was last run by the 0.9.0 test, which is removed with the answer.
+
+### Added
+
+- `project.nix`, rendered once at the first copy and never touched by an update: `{ pkgs, system }: { packages = [ ... ]; env = { ... }; }`, the devShell's extension point.
+  `pkgs` is `tools.lib.pkgsFor system`.
+  The rendered `flake.nix` passes both to `mkDevShell`.
+  A project without it gets the empty stub at its next `copier update`; `git add` it, since nix sees only tracked files.
+
 ## [0.9.0] - 2026-12-07
 
 ### Added

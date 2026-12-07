@@ -43,3 +43,9 @@ That gives Quarto but not a working render.
 ## Seen in passing
 
 `rumdl` already lints `.qmd` files (rule MD078, executable chunks need a label): no template change needed there.
+
+## Resolution
+
+0.9.0 answered it with a `quarto` answer.
+Revised 2026-12-07 (owner): tools is a platform, and one project's extra does not belong in it.
+0.10.0 removes the answer and gives every project `project.nix` instead; the pandoc binary moves into sfc-abm's own `project.nix` (snippet in the CHANGELOG, "Breaking").

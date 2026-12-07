@@ -38,6 +38,7 @@ COMMON_FILES: Final = {
     "REUSE.toml",
     "flake.nix",
     "justfile",
+    "project.nix",
 }
 # A public repository's contributors lack the owner's base stack, so it recommends extensions;
 # a private one (GitLab, or any other remote) has none and means the base stack.
@@ -880,51 +881,49 @@ def test_lib_exports_the_nixpkgs_a_shell_is_built_from(tools_flake: str, tmp_pat
         assert result.stdout.startswith(release), f"{system}: {result.stdout}"
 
 
-def quarto_shell(tools_flake: str, system: str, quarto: str = "true") -> str:
-    return (
+def test_a_project_owns_project_nix_from_the_first_copy(template: Path, tmp_path: Path) -> None:
+    """The devShell's extension point: the template renders it once, a project's own never gives way."""
+    fresh = rendered(template, tmp_path / "fresh", BASE_ANSWERS)
+    assert "packages" in (fresh / "project.nix").read_text()
+    mine = tmp_path / "mine"
+    mine.mkdir()
+    (mine / "project.nix").write_text("# mine\n")
+    rendered(template, mine, BASE_ANSWERS)
+    assert (mine / "project.nix").read_text() == "# mine\n"
+
+
+def test_the_rendered_flake_hands_project_nix_packages_and_env_to_the_devshell(template: Path, tmp_path: Path) -> None:
+    flake = (rendered(template, tmp_path / "project", BASE_ANSWERS) / "flake.nix").read_text()
+    assert "import ./project.nix" in flake
+    assert "tools.lib.pkgsFor system" in flake
+    assert "inherit (project) packages env;" in flake
+
+
+def test_mkdevshell_no_longer_takes_a_quarto_argument(tools_flake: str, tmp_path: Path) -> None:
+    """What only one project needs is that project's `project.nix`, not an argument here."""
+    expression = (
         f'(builtins.getFlake "{tools_flake}").lib.mkDevShell'
-        f' {{ system = "{system}"; languages = [ "markdown" ]; quarto = {quarto}; }}'
+        ' { system = "x86_64-linux"; languages = [ "markdown" ]; quarto = true; }'
     )
-
-
-def test_the_quarto_devshell_exports_a_pandoc_quarto_accepts_where_the_pin_has_none(
-    tools_flake: str, tmp_path: Path
-) -> None:
-    """Quarto 1.9 writes a pandoc option (`syntax-highlighting`) that the 3.7 of nixpkgs 26.05 rejects."""
-    for system, expected in {
-        "x86_64-darwin": "-pandoc-3.8.3",  # a pinned release binary: 26.05 is the last release with this system
-        "aarch64-darwin": "-pandoc-cli-",  # the pin's own
-        "x86_64-linux": "-pandoc-cli-",
-    }.items():
-        expression = f"({quarto_shell(tools_flake, system)}).QUARTO_PANDOC"
-        result = run(["nix", "eval", "--impure", "--raw", "--expr", expression], cwd=tmp_path)
-        assert result.returncode == 0, output(result)
-        assert expected in result.stdout, f"{system}: {result.stdout}"
-
-
-def test_a_devshell_without_the_quarto_answer_has_no_quarto_variable(tools_flake: str, tmp_path: Path) -> None:
-    expression = f"({quarto_shell(tools_flake, 'x86_64-darwin', 'false')}) ? QUARTO_PANDOC"
     result = run(["nix", "eval", "--impure", "--expr", expression], cwd=tmp_path)
-    assert result.stdout.strip() == "false", output(result)
-
-
-def test_the_quarto_answer_is_passed_to_the_devshell_only_when_true(template: Path, tmp_path: Path) -> None:
-    default = rendered(template, tmp_path / "default", BASE_ANSWERS)
-    assert "quarto" not in (default / "flake.nix").read_text()
-    with_quarto = rendered(template, tmp_path / "with-quarto", {**BASE_ANSWERS, "quarto": True})
-    assert "quarto = true;" in (with_quarto / "flake.nix").read_text()
+    assert result.returncode != 0
+    assert "quarto" in output(result)
 
 
 @pytest.mark.integration
-def test_quarto_renders_a_one_line_document_in_the_devshell(template: Path, tools_flake: str, tmp_path: Path) -> None:
-    """Catches a pin whose Quarto and pandoc disagree here, not in a project."""
-    answers: Answers = {**BASE_ANSWERS, "languages": ["markdown"], "quarto": True, "tools_flake": tools_flake}
+def test_project_nix_adds_packages_and_variables_to_the_devshell(
+    template: Path, tools_flake: str, tmp_path: Path
+) -> None:
+    answers: Answers = {**BASE_ANSWERS, "languages": ["markdown"], "tools_flake": tools_flake}
     project = rendered(template, tmp_path / "project", answers)
-    (project / "one-line.qmd").write_text("A single line.\n")
+    (project / "project.nix").write_text(
+        "{ pkgs, system }:\n{\n  packages = [ pkgs.hello ];\n  env = { PROJECT_VARIABLE = system; };\n}\n"
+    )
     committed(project)
-    result = in_project_shell(project, "quarto", "render", "one-line.qmd", "--to", "html")
+    result = in_project_shell(project, "sh", "-c", 'hello --version | head -1; echo "$PROJECT_VARIABLE"')
     assert result.returncode == 0, output(result)
-    assert "A single line." in (project / "one-line.html").read_text()
+    assert "hello" in result.stdout
+    assert "-" in result.stdout.splitlines()[-1]  # the system, e.g. x86_64-linux
 
 
 @pytest.mark.integration
@@ -1000,7 +999,7 @@ def python_project(template: Path, tools_flake: str, tmp_path_factory: pytest.Te
 
 @pytest.mark.integration
 def test_rendered_flake_is_nixfmt_formatted(python_project: Path) -> None:
-    result = run(["nixfmt", "--check", "flake.nix"], cwd=python_project)
+    result = run(["nixfmt", "--check", "flake.nix", "project.nix"], cwd=python_project)
     assert result.returncode == 0, output(result)
 
 

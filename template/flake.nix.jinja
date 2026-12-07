@@ -8,22 +8,30 @@
   outputs =
     { tools, ... }:
     {
-      devShells = tools.lib.forAllSystems (system: {
-        default = tools.lib.mkDevShell {
-          inherit system;
+      devShells = tools.lib.forAllSystems (
+        system:
+        let
+          # The project's own additions: packages and variables (project.nix is the project's file).
+          project = import ./project.nix {
+            inherit system;
+            pkgs = tools.lib.pkgsFor system;
+          };
+        in
+        {
+          default = tools.lib.mkDevShell {
+            inherit system;
+            inherit (project) packages env;
 {%- if languages | length == 1 %}
-          languages = [ "{{ languages[0] }}" ];
+            languages = [ "{{ languages[0] }}" ];
 {%- else %}
-          languages = [
+            languages = [
 {%- for language in languages %}
-            "{{ language }}"
+              "{{ language }}"
 {%- endfor %}
-          ];
+            ];
 {%- endif %}
-{%- if quarto %}
-          quarto = true;
-{%- endif %}
-        };
-      });
+          };
+        }
+      );
     };
 }

@@ -10,8 +10,6 @@
   packages ? [ ],
   # project-specific environment variables, over the languages' own; `TOOLS_DEVSHELL` stays the shell's
   env ? { },
-  # Quarto, and a pandoc it accepts exported as QUARTO_PANDOC (see `quartoPandoc`)
-  quarto ? false,
 }:
 let
   pkgs = pkgsFor system;
@@ -62,32 +60,6 @@ let
     TOOLS_NIX_LD = "${pkgs.nix-ld}/libexec/nix-ld";
   };
 
-  # Quarto 1.9 writes a pandoc option (`syntax-highlighting`) into its defaults that pandoc 3.7, the
-  # one nixpkgs 26.05 ships, rejects: every render fails, whatever the document. 26.05 is the pin of
-  # x86_64-darwin, which 26.11 no longer supports, so that system gets pandoc's own release binary,
-  # at the version Quarto 1.9 was built against (3.8.3); the others take the pin's, 3.11. No second
-  # nixpkgs. The binary is a static Haskell executable, so it needs no patching. To change it: set
-  # `version`, then `hash` to `lib.fakeHash` and copy the real one from the error. Drop this with the
-  # Intel Mac (README, "Decisions").
-  quartoPandoc =
-    if system == "x86_64-darwin" then
-      pkgs.stdenvNoCC.mkDerivation rec {
-        pname = "pandoc";
-        version = "3.8.3";
-        src = pkgs.fetchurl {
-          url = "https://github.com/jgm/pandoc/releases/download/${version}/pandoc-${version}-x86_64-macOS.zip";
-          hash = "sha256-ki41wCENfKIO6TJ4ETYdbX8O8K3aCJ4OdMs3VsPXE/k=";
-        };
-        nativeBuildInputs = [ pkgs.unzip ];
-        sourceRoot = ".";
-        dontFixup = true;
-        installPhase = ''
-          install -Dm755 pandoc-${version}-x86_64/bin/pandoc $out/bin/pandoc
-        '';
-      }
-    else
-      pkgs.pandoc;
-
   byLanguage = {
     python = {
       # uv installs the Python tools (ruff, basedpyright, pytest) that uv.lock
@@ -121,17 +93,12 @@ pkgs.mkShell {
     pkgs.git # copier update merges through git
   ]
   ++ builtins.concatMap (language: language.packages) selected
-  ++ lib.optionals quarto [
-    pkgs.quarto
-    quartoPandoc
-  ]
   ++ packages;
 
   # `TOOLS_DEVSHELL` goes last, over the project's `env`: the justfile refuses to run without it, since
   # a tool found elsewhere on the PATH would run at another version than the one CI runs.
   env =
     lib.mergeAttrsList (map (language: language.env) selected)
-    // lib.optionalAttrs quarto { QUARTO_PANDOC = "${quartoPandoc}/bin/pandoc"; }
     // env
     // {
       TOOLS_DEVSHELL = "1";
