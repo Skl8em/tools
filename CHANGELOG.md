@@ -18,6 +18,8 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+## [0.11.0] - 2026-12-08
+
 ### Added
 
 - `just requests` lists what waits for the project in the owner's meta-project, as provider and as consumer, and `.claude/settings.json` runs it when a Claude Code session starts.
