@@ -130,6 +130,7 @@ A project never edits what it must keep across `copier update`; it uses one of t
 | check out submodules, or the full history, in CI | the `ci_submodules` and `ci_full_history` answers | the checkout step (GitHub), `GIT_SUBMODULE_STRATEGY` and `GIT_DEPTH` (GitLab) |
 | run tests that are not a pytest suite | the `python_tests` answer *no*, and a `project-test` recipe | `just test` runs the project's recipe alone |
 | add a step to the gate, or its own recipes | `project.just` | after each of `setup`, `fix`, `lint`, `typecheck`, `test` and `licensing`, `just` runs `project-<step>` if the file defines it; a failing hook fails the gate |
+| see the requests addressed to the project, and those it filed | `just requests`, run at every Claude Code session start by `.claude/settings.json` | calls `scripts/list-requests.sh` of the owner's meta-project (`$META_PROJECT`, else `../meta-project`) for the project's `name` in its `repos.toml`, found by path; it fails when meta-project is missing or does not list the project, and is not part of `just check`; the project owns `.claude/settings.json` from the first copy, so an existing one needs the hook added by hand |
 
 Change an answer with `copier update --data <name>=<value>` (or by editing `.copier-answers.yml` and running `copier update`), so the next update keeps it.
 A file the template owns (`justfile`, `flake.nix`, the CI file) can be edited too, and `copier update` merges around the edit, but an edit that the template could take as an option is better made as an option here.

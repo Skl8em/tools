@@ -9,6 +9,7 @@ _min_copier_version: "9.15"
 # existing file.
 # Owned by the project from the first copy: it extends them, the template never rewrites them.
 _skip_if_exists:
+  - .claude/settings.json
   - project.nix
   - pyproject.toml
   - REUSE.toml

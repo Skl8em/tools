@@ -18,6 +18,12 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+### Added
+
+- `just requests` lists what waits for the project in the owner's meta-project, as provider and as consumer, and `.claude/settings.json` runs it when a Claude Code session starts.
+  It needs meta-project (`$META_PROJECT`, else `../meta-project`) and fails when it is missing or does not list the project; a project that never uses it can ignore it, and `just check` and CI do not run it.
+  `.claude/settings.json` is the project's from the first copy: a project that already has one adds the `SessionStart` hook (`just requests`) by hand.
+
 ## [0.10.0] - 2026-12-07
 
 ### Breaking

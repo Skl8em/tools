@@ -64,6 +64,27 @@ licensing: _devshell
     reuse lint
     @just _hook licensing
 
+# What waits for this project in meta-project's request dropzone: as provider, and as consumer.
+# Reads the script of meta-project (`$META_PROJECT`, else `../meta-project`), so the status rules live there only.
+# Not part of the gate: CI has no meta-project. Fails loud when it is missing or does not list this project.
+requests:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    meta="${META_PROJECT:-$PWD/../meta-project}"
+    [ -x "$meta/scripts/list-requests.sh" ] || { echo "meta-project not found at $meta: set META_PROJECT to it" >&2; exit 1; }
+    here="$(pwd -P)"
+    name=""
+    # repos.toml names a project by `name`, which may differ from its directory: match on the path.
+    while IFS=$'\t' read -r candidate path; do
+        path="${path/#\~/$HOME}"; [[ "$path" = /* ]] || path="$meta/$path"
+        if [ "$(cd "$path" 2>/dev/null && pwd -P)" = "$here" ]; then name="$candidate"; break; fi
+    done < <(awk -F'"' '/^name *=/ {n = $2} /^path *=/ {print n "\t" $2}' "$meta/repos.toml")
+    [ -n "$name" ] || { echo "$here is not in $meta/repos.toml: adding it is the owner's call" >&2; exit 1; }
+    echo "== waiting for $name as provider =="
+    if [ -d "$meta/requests/$name" ]; then "$meta/scripts/list-requests.sh" "$name"; else echo "no request was ever addressed to $name"; fi
+    echo "== concerning $name as consumer =="
+    "$meta/scripts/list-requests.sh" --from "$name"
+
 # Runs `project-<step>` from project.just when the project defines it.
 _hook step:
     @recipes=" $(just --summary) "; case "$recipes" in *" project-$1 "*) just "project-$1";; esac

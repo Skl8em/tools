@@ -31,6 +31,7 @@ BASE_ANSWERS: Final[Answers] = {
 PYTHON_TOOLS: Final = {"basedpyright", "pytest", "ruff", "ty"}
 
 COMMON_FILES: Final = {
+    ".claude/settings.json",
     ".copier-answers.yml",
     ".gitignore",
     ".vscode/settings.json",
@@ -729,6 +730,91 @@ def test_a_failing_project_hook_fails_the_gate(template: Path, tmp_path: Path) -
     (project / "project.just").write_text("project-licensing:\n    @exit 3\n")
     result = run(["just", "licensing"], cwd=project)
     assert result.returncode != 0
+
+
+FAKE_LIST_REQUESTS: Final = '#!/usr/bin/env bash\necho "list-requests $*"\n'
+
+
+def fake_meta_project(root: Path, project: Path, name: str, addressed: bool) -> Path:
+    """A meta-project whose script only echoes its arguments; `repos.toml` maps `name` to `project`."""
+    meta = root / "meta-project"
+    (meta / "scripts").mkdir(parents=True)
+    script = meta / "scripts" / "list-requests.sh"
+    script.write_text(FAKE_LIST_REQUESTS)
+    script.chmod(0o755)
+    (meta / "repos.toml").write_text(
+        f'[[repo]]\nname = "other"\npath = "../elsewhere"\n\n[[repo]]\nname = "{name}"\npath = "{project}"\n'
+    )
+    if addressed:
+        (meta / "requests" / name).mkdir(parents=True)
+    return meta
+
+
+def requests_project(template: Path, tmp_path: Path) -> Path:
+    return rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["markdown"]})
+
+
+def test_the_requests_recipe_shows_both_views_under_the_name_repos_toml_gives_the_project(
+    template: Path, tmp_path: Path
+) -> None:
+    project = requests_project(template, tmp_path)
+    meta = fake_meta_project(tmp_path, project, "a-name-unlike-the-directory", addressed=True)
+    result = run(["just", "requests"], cwd=project, env={**os.environ, "META_PROJECT": str(meta)})
+    assert result.returncode == 0, output(result)
+    assert "list-requests a-name-unlike-the-directory\n" in result.stdout
+    assert "list-requests --from a-name-unlike-the-directory\n" in result.stdout
+
+
+def test_the_requests_recipe_finds_a_sibling_meta_project_without_being_told(template: Path, tmp_path: Path) -> None:
+    project = requests_project(template, tmp_path)
+    fake_meta_project(tmp_path, project, "sibling-found", addressed=True)
+    environment = {key: value for key, value in os.environ.items() if key != "META_PROJECT"}
+    result = run(["just", "requests"], cwd=project, env=environment)
+    assert result.returncode == 0, output(result)
+    assert "list-requests --from sibling-found" in result.stdout
+
+
+def test_a_project_nothing_was_addressed_to_still_shows_its_consumer_view(template: Path, tmp_path: Path) -> None:
+    project = requests_project(template, tmp_path)
+    meta = fake_meta_project(tmp_path, project, "never-addressed", addressed=False)
+    result = run(["just", "requests"], cwd=project, env={**os.environ, "META_PROJECT": str(meta)})
+    assert result.returncode == 0, output(result)
+    assert "no request was ever addressed to never-addressed" in result.stdout
+    assert "list-requests --from never-addressed" in result.stdout
+
+
+def test_the_requests_recipe_fails_loud_without_meta_project(template: Path, tmp_path: Path) -> None:
+    project = requests_project(template, tmp_path)
+    result = run(["just", "requests"], cwd=project, env={**os.environ, "META_PROJECT": str(tmp_path / "absent")})
+    assert result.returncode != 0
+    assert "meta-project not found" in output(result)
+
+
+def test_the_requests_recipe_fails_loud_for_a_project_repos_toml_does_not_list(template: Path, tmp_path: Path) -> None:
+    project = requests_project(template, tmp_path)
+    meta = fake_meta_project(tmp_path, tmp_path / "somewhere-else", "unrelated", addressed=True)
+    result = run(["just", "requests"], cwd=project, env={**os.environ, "META_PROJECT": str(meta)})
+    assert result.returncode != 0
+    assert "is not in" in output(result)
+
+
+def test_a_session_start_hook_runs_the_requests_recipe(template: Path, tmp_path: Path) -> None:
+    project = requests_project(template, tmp_path)
+    settings = load_jsonc(project / ".claude" / "settings.json")
+    assert is_mapping(settings)
+    hooks = settings["hooks"]
+    assert is_mapping(hooks)
+    entries = hooks["SessionStart"]
+    assert is_list(entries)
+    assert "just requests" in json.dumps(entries)
+
+
+def test_a_project_owns_claude_settings_from_the_first_copy(template: Path, tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    (project / ".claude" / "settings.json").write_text('{"model": "mine"}\n')
+    rendered(template, project, {**BASE_ANSWERS, "languages": ["markdown"]})
+    assert (project / ".claude" / "settings.json").read_text() == '{"model": "mine"}\n'
 
 
 @pytest.mark.parametrize("missing", ["project_name", "copyright_holder", "tools_flake"])
