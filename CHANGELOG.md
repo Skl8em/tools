@@ -18,6 +18,13 @@ Each release has the sections that apply, in this order:
 
 ## Unreleased
 
+## [0.11.1] - 2026-12-12
+
+### Changed
+
+- `.tmp/` is ignored, for a project's temporary files at its root.
+  A project that already ignores it gets a merge conflict on that line at worst; keep one.
+
 ## [0.11.0] - 2026-12-08
 
 ### Added

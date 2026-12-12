@@ -689,6 +689,11 @@ def test_a_python_project_ignores_the_caches_of_its_tools(template: Path, tmp_pa
     assert {".pytest_cache/", ".ruff_cache/", "*.py[cod]"} <= set(ignored)
 
 
+def test_every_project_ignores_the_temporary_folder_of_its_root(template: Path, tmp_path: Path) -> None:
+    project = rendered(template, tmp_path / "project", {**BASE_ANSWERS, "languages": ["markdown"]})
+    assert ".tmp/" in (project / ".gitignore").read_text().splitlines()
+
+
 def test_ci_checks_out_submodules_and_full_history_only_when_asked(template: Path, tmp_path: Path) -> None:
     default = rendered(template, tmp_path / "default", {**BASE_ANSWERS, "languages": ["markdown"]})
     workflow = (default / ".github/workflows/checks.yml").read_text()
